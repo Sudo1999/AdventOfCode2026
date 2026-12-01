@@ -29,6 +29,7 @@ while (true)
         await io.EcrireLigneAsync(" Aucun puzzle trouvé.");
         break;
     }
+
     await io.EcrireLigneAsync("\n === ADVENT OF CODE 2026 ===");
     string saisie = await io.LireLigneAsync("\n Saisissez le numéro du puzzle si vous le connaissez,\n" +
         " ou Entrée pour afficher la liste : \n");
@@ -40,7 +41,6 @@ while (true)
         {
             await io.EcrireLigneAsync($" {i + 1}. {puzzles[i].Nom}");
         }
-
         saisie = await io.LireLigneAsync("\n Votre choix : ");
     }
 
@@ -52,7 +52,7 @@ while (true)
 
         await io.EcrireLigneAsync($"\n --- {puzzleSelectionne.Nom} ---\n");
         await puzzleSelectionne.ResoudreAsync(io);
-        await io.LireLigneAsync("\n Appuyez sur Entrée pour revenir au menu...");
+        break;
     }
     else
     {

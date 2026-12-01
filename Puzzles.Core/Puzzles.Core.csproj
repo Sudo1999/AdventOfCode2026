@@ -9,6 +9,9 @@
   <ItemGroup>
     <!-- Désactive la création de namespace pour tous les dossiers et sous-dossiers -->
     <Folder Include="**\" NamespaceProvider="false" />
+    <None Update="Puzzles\Inputs\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
