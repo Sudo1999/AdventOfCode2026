@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="AdventOfCode2026/Puzzles.ConsoleApp.csproj" />
+  <Project Path="Puzzles.BlazorApp/Puzzles.BlazorApp.csproj" Id="9ab6b0c1-f523-4ab7-b298-d519ffa3cdef" />
+  <Project Path="Puzzles.Core/Puzzles.Core.csproj" Id="087a9089-a5d9-4f4d-befe-e3785a5ad68e" />
+</Solution>

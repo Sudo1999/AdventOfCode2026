@@ -1,0 +1,35 @@
+# Build results
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS Code
+.vscode/
+
+# Visual Studio
+.vs/
+
+# Rider
+.idea/
+
+# dotnet tool manifest
+.config/
+
+# NuGet
+*.nupkg
+packages/
+
+# Logs
+*.log
+
+# Projet Blazor
+/Puzzles.BlazorApp
+
+# Mise en forme
+.editorconfig
+Directory.Build.props
