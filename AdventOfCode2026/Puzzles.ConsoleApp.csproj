@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Puzzles.Core\Puzzles.Core.csproj" />
+    
     <!-- Désactive la création de namespace pour tous les dossiers et sous-dossiers -->
     <Folder Include="**\" NamespaceProvider="false" />
   </ItemGroup>

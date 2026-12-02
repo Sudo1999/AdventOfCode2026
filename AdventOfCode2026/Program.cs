@@ -1,7 +1,5 @@
 //Console.WriteLine("Hello, World!");
 
-using System.Net;
-using System.Reflection;
 using Puzzles.ConsoleApp;
 using Puzzles.Core;
 
