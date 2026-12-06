@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace Puzzles.Core;
 
 public class Day5_RhythmicFactory : IPuzzle     // (Usine rythmique)
@@ -11,7 +9,8 @@ public class Day5_RhythmicFactory : IPuzzle     // (Usine rythmique)
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
-        int finalsum = 0;
+        int firstStarSum = 0;
+        int secondStarSum = 0;
         string[] buttons = input.Split(" ");
 
         //int start = 9;
@@ -47,6 +46,37 @@ public class Day5_RhythmicFactory : IPuzzle     // (Usine rythmique)
             applybuttons(number);
         }
 
+        foreach (int number in allTheNumbers)
+        {
+            firstStarSum += number;
+        }
+
+        // Deuxième étoile
+
+        actualRound = new HashSet<int>(allTheNumbers);
+
+        bool haveToStop (int currentNumber)
+        {
+            return allTheNumbers.Contains(currentNumber) || currentNumber > 9999;
+        }
+
+        bool canContinue = true;
+        while (canContinue)
+        {
+            canContinue = false;
+            foreach (int number in actualRound)
+            {
+                applybuttons(number);
+            }
+
+            actualRound = new HashSet<int>(allTheNumbers);
+        }
+
+        foreach (int number in allTheNumbers)
+        {
+            secondStarSum += number;
+        }
+
         // Sélection des boutons
         void applybuttons(int number)
         {
@@ -61,43 +91,83 @@ public class Day5_RhythmicFactory : IPuzzle     // (Usine rythmique)
                         break;
                     case "[9]":
                         result = AddOnRightDigit9(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }                            
                         break;
                     case "[7]":
                         result = AddOnRightDigit7(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[1->9]":
                         result = From1to9(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[0->3]":
                         result = From0to3(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[*9]":
                         result = MultiplyBy9(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[*7]":
                         result = MultiplyBy7(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[/3]":
                         result = DivideBy3(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[/2]":
                         result = DivideBy2(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[oct]":
                         result = OctalRepresentation(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     case "[bksp]":
                         result = RemovesRightDigit(number);
-                        allTheNumbers.Add(result);
+                        if (!haveToStop(result))
+                        {
+                            canContinue = true;
+                            allTheNumbers.Add(result);
+                        }
                         break;
                     default:
                         break;
@@ -191,12 +261,7 @@ public class Day5_RhythmicFactory : IPuzzle     // (Usine rythmique)
             return int.Parse(newNumber);
         }
 
-
-        foreach (int number in allTheNumbers)
-        {
-            finalsum += number;
-        }
-
-        Console.WriteLine("Le résultat de la première étoile est " + finalsum);
+        Console.WriteLine("Le résultat de la première étoile est " + firstStarSum);
+        Console.WriteLine("Le résultat de la seconde étoile est " + secondStarSum);
     }
 }
