@@ -1,5 +1,3 @@
-using static System.Net.Mime.MediaTypeNames;
-
 namespace Puzzles.Core;
 
 public class Day6_ObscuredAirfield : IPuzzle     // Aérodrome obscurci
@@ -106,11 +104,6 @@ public class Day6_ObscuredAirfield : IPuzzle     // Aérodrome obscurci
 
         // Seconde étoile
 
-        int id2026coordinate = 0;
-        string lightID1 = "47,30";
-        string lightID2 = "29,59";
-        string lightID3 = "56,35";
-
         // Les angles
         List<(string, HashSet<string>)> angles = completeDictionary.Where(paire => paire.Value.Count == 2)
             .Select(paire => (paire.Key, paire.Value)).ToList();
@@ -121,7 +114,7 @@ public class Day6_ObscuredAirfield : IPuzzle     // Aérodrome obscurci
         1543 - 1332, 1371
         1346 - 1357, 611 */
 
-        /* Les ids identifiés :
+        /* Les ids localisés et celui à trouver :
         ID 1 - 289, 56, 310, 1198
         ID 2 - 498, 154, 1598, 121
         ID 3 - 536, 1223, 88, 1500
@@ -263,20 +256,117 @@ public class Day6_ObscuredAirfield : IPuzzle     // Aérodrome obscurci
             actual = newnext;
         }
 
+        // Création d'une LinkedList
+
+        // Classement par le x puis par le y => rangées verticales par rangées verticales
         Dictionary<string, (int, int)> allCoordinatesTriees = allCoordinates
             .OrderBy(paire => paire.Value.Item1)
             .ThenBy(paire => paire.Value.Item2)
             .ToDictionary(paire => paire.Key, paire => paire.Value);
 
+        LinkedList<(string, (int, int))> linkedLights = new LinkedList<(string, (int, int))>();
         foreach (var paire in allCoordinatesTriees.OrderBy(p => p.Value.Item1).ThenBy(p => p.Value.Item2))
-            Console.WriteLine($"{paire.Key} -> ({paire.Value.Item1}, {paire.Value.Item2})");
+        {
+            linkedLights.AddLast((paire.Key, (paire.Value.Item1, paire.Value.Item2)));
+        }
+
+        LinkedListNode<(string, (int, int))> currentnode = null;
+        LinkedListNode<(string, (int, int))> nextnode = null;
+
+        // Les rangées verticales 0, 1, 39, 40 sont complètes => on commence à la rangée x = 2
+
+        for (int i = 2; i < oneLineLights - 2; i++)
+        {
+            for (int j = 0; j < oneLineLights; j++)
+            {
+                // Recherche du noeud en cours
+                for (var node = linkedLights.First; node != null; node = node.Next)
+                {
+                    if (node.Value.Item2 == (i, j))
+                    {
+                        currentnode = node;
+                        break;
+                    }
+                }
+                string currenttkey = currentnode.Value.Item1;
+                nextnode = currentnode.Next;
+
+                if (nextnode.Value.Item2.Item1 > i)
+                    break;
+
+                if (nextnode.Value.Item2.Item1 == i && nextnode.Value.Item2.Item2 == j + 1)
+                    continue;
+
+                // Ici il y a une rupture dans la continuité de linkedLights => Il faut ajouter les lumières manquantes
+                if (nextnode.Value.Item2.Item1 == i && nextnode.Value.Item2.Item2 > j + 1)
+                {
+                    bool nodefound = false;
+                    temporaryList = completeDictionary[currenttkey].ToList();     // Quatre ids liés à currentnode
+                    foreach (string nodekey in temporaryList)
+                    {
+                        if (nodefound)
+                            break;
+                        
+                        if (linkedLights.Any(paire => paire.Item1.Equals(nodekey)))
+                            continue;
+
+                        List<string> nodeConnections = completeDictionary[nodekey].ToList();
+                        foreach (string nodeConnection in nodeConnections)
+                        {
+                            if (linkedLights.Any(paire => paire.Item1.Equals(nodeConnection) && paire.Item2.Item1 == i - 1 && paire.Item2.Item2 == j + 1))
+                            {
+                                (string, (int, int)) newnode = (nodekey, (i, j + 1));
+                                linkedLights.AddAfter(currentnode, newnode);
+                                nodefound = true;
+                                break;
+                            }
+                        }                        
+                    }
+                }
+            }
+        }
+
+        //foreach (var (lignt, (x, y)) in linkedLights)
+        //    Console.WriteLine($"Light {lignt} = ({x}, {y})");
+
+        allCoordinates = linkedLights.ToDictionary();
+
+        (int, int) xyinitialid1 = allCoordinates["1"];          // (13, 4) => (47,30)
+        (int, int) xyinitialid2 = allCoordinates["2"];          // (31, 33) => (29,59)
+        (int, int) xyinitialid3 = allCoordinates["3"];          // (4, 9) => (56,35)
+        (int, int) xyinitialid2026 = allCoordinates["2026"];    // (29, 23)
+
+        (int, int) xyfinalid1 = (47, 30);
+        (int, int) xyfinalid2 = (29, 59);
+        (int, int) xyfinalid3 = (56, 35);
+
+        (int, int) distinitiale1to2 = (xyinitialid2.Item1 - xyinitialid1.Item1, xyinitialid2.Item2 - xyinitialid1.Item2);
+        (int, int) distinitiale2to3 = (xyinitialid3.Item1 - xyinitialid2.Item1, xyinitialid3.Item2 - xyinitialid2.Item2);
+        (int, int) distinitiale3to1 = (xyinitialid1.Item1 - xyinitialid3.Item1, xyinitialid1.Item2 - xyinitialid3.Item2);
+
+        (int, int) distfinale1to2 = (xyfinalid2.Item1 - xyfinalid1.Item1, xyfinalid2.Item2 - xyfinalid1.Item2);
+        (int, int) distfinale2to3 = (xyfinalid3.Item1 - xyfinalid2.Item1, xyfinalid3.Item2 - xyfinalid2.Item2);
+        (int, int) distfinale3to1 = (xyfinalid1.Item1 - xyfinalid3.Item1, xyfinalid1.Item2 - xyfinalid3.Item2);
+
+        Console.WriteLine($" Distance id1 - id2 : {distinitiale1to2} => {distfinale1to2}");
+        Console.WriteLine($" Distance id2 - id3 : {distinitiale2to3} => {distfinale2to3}");
+        Console.WriteLine($" Distance id3 - id1 : {distinitiale3to1} => {distfinale3to1}");
+
+        // => Les x ont basculé, avec un zéro à 20, et les y n'ont pas bougé, avec un zéro à 26.
+
+        (int, int) calculid1 = ((40 - xyinitialid1.Item1 + 20), (xyinitialid1.Item2 + 26));
+        (int, int) calculid2 = ((40 - xyinitialid2.Item1 + 20), (xyinitialid2.Item2 + 26));
+        (int, int) calculid3 = ((40 - xyinitialid3.Item1 + 20), (xyinitialid3.Item2 + 26));
+        (int, int) calculid2026 = ((40 - xyinitialid2026.Item1 + 20), (xyinitialid2026.Item2 + 26));
+
+        Console.WriteLine($" Vérification des coordonnées de id1 : {calculid1}");
+        Console.WriteLine($" Vérification des coordonnées de id2 : {calculid2}");
+        Console.WriteLine($" Vérification des coordonnées de id3 : {calculid3}");
+        Console.WriteLine($" Nouvelles coordonnées de id2026 : {calculid2026}");    // (31, 49)
+
         Console.WriteLine();
-        foreach (var paire in allCoordinatesTriees.OrderBy(p => p.Value.Item2).ThenBy(p => p.Value.Item1))
-            Console.WriteLine($"{paire.Key} -> ({paire.Value.Item1}, {paire.Value.Item2})");
-        Console.WriteLine($"AllCoordinatesTriees.Count = {allCoordinatesTriees.Count}");
-
-
-        Console.WriteLine("Le résultat de la seconde étoile est " + id2026coordinate);
-        Console.WriteLine("Le résultat de la première étoile est " + middleLight);
+        // Attention à la forme ! Pas de parenthèses ni d'espace pour la seconde étoile
+        Console.WriteLine($"Le résultat de la première étoile est {middleLight}");
+        Console.WriteLine($"$Le résultat de la seconde étoile est {calculid2026.Item1},{calculid2026.Item2}");  // 31,49
     }
 }
