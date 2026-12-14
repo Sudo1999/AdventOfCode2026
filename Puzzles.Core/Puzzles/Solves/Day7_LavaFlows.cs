@@ -13,7 +13,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
     public required Dictionary<string, (string, string)> instructions;
     public required Dictionary<string, List<(string, string)>> doublons;
-    public Dictionary<string, List<(string, string)>> failedAttempts;
+    public required Dictionary<string, (int, int)> locationsMap;
     public List<(string, string)> mirrorValues;
 
     public async Task ResoudreAsync(IPuzzleIO io)
@@ -72,7 +72,13 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
         //// SECONDE ETOILE
 
-        // Constitution d'une liste des valeurs dupliquées
+        //   X is between JSVPTW and SSWTFD
+        // RQV is between JSVPTW and SSWTFD
+        // RQV is -21,-4 from WS
+        //  BT is -21,-4 from WS
+        // (etc.)
+
+        // Liste des valeurs dupliquées
 
         mirrorValues = new List<(string, string)>();
 
@@ -95,37 +101,66 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 allDoublonsValues.Add(dicoValue);
             }
         }
-
         foreach ((string, string) dicoValue in allDoublonsValues)
         {
             if (allDoublonsValues.Where(tuple => tuple.Equals(dicoValue)).ToList().Count > 1)
                 mirrorValues.Add(dicoValue);
         }
 
-        // Recherche de la coordonnée de X
+        // Calcul des coordonnées de toutes les références accessibles
 
-        (int, int) X = (0, 0);
-        string mirror = "X";
-        failedAttempts = new Dictionary<string, List<(string, string)>>();
+        locationsMap = new Dictionary<string, (int, int)>();
 
-        try
+        // Références directes (Exemple : HJRJ is at 15197,14126)
+        foreach (string location in instructions.Keys)      // instructions = new Dictionary<string, (string, string)>();
         {
-            X = GetCoordinates(mirror);
+            if (instructions[location].Item1.Equals("at"))
+            {
+                (int, int) coordonnees = (int.Parse(instructions[location].Item2.Split(",")[0]), int.Parse(instructions[location].Item2.Split(",")[1]));
+                locationsMap.Add(location, coordonnees);
+            }
         }
-        catch (Exception e)
+        foreach (string location in doublons.Keys)      // doublons = new Dictionary<string, List<(string, string)>>();
         {
-            Console.WriteLine($"ERREUR : {e.Message}");
-
-            //   X is between JSVPTW and SSWTFD
-            // RQV is between JSVPTW and SSWTFD
-            // RQV is -21,-4 from WS
-            //  BT is -21,-4 from WS
-            // (etc.)
-
-            X = ExploreMirrorAlternatives(mirror);
+            foreach ((string, string) locationValues in doublons[location])
+            {
+                if (locationValues.Equals(instructions[location]))
+                    continue;
+                else
+                {
+                    if (locationValues.Item1.Equals("at"))
+                    {
+                        (int, int) coordonnees = (int.Parse(locationValues.Item2.Split(",")[0]), int.Parse(locationValues.Item2.Split(",")[1]));
+                        locationsMap.Add(location, coordonnees);
+                    }
+                }
+            }
         }
 
-        Console.WriteLine($"Le résultat de la seconde étoile est {X.Item1},{X.Item2}");
+        int sommeAdditions = 0;
+        // Références par rapport à un autre point (Exemple : TQGKJ is +160,-5 from SK)
+        sommeAdditions += AddReferencesDistant();
+        sommeAdditions += AddDoublonsDistant();
+
+        // Références par rapport à deux autres points (Exemple : BK is between JFMRPT and VRQD)
+        sommeAdditions += AddReferencesBetween();
+        sommeAdditions += AddDoublonsBetween();
+
+        while (sommeAdditions > 0)
+        {
+            sommeAdditions = 0;
+            sommeAdditions += AddReferencesDistant();
+            sommeAdditions += AddDoublonsDistant();
+            sommeAdditions += AddReferencesBetween();
+            sommeAdditions += AddDoublonsBetween();
+        }
+
+        // Recherche des coordonnées de X
+
+        (int, int) locationX = (0, 0);
+        locationX = locationsMap["X"];
+
+        Console.WriteLine($"Le résultat de la seconde étoile est {locationX.Item1},{locationX.Item2}");
     }
 
     public (int, int) GetCoordinates(string instructionkey)
@@ -169,58 +204,161 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         }
     }
 
-    public (int, int) ExploreMirrorAlternatives(string instructionkey)
+    public int AddReferencesDistant()
     {
-        // On cherche soit un doublon de la même clé, soit une localisation miroir de la même instruction
-
-        string mirror = instructionkey;
-        (string, string) mirrorValue = instructions[instructionkey];
-        if (!failedAttempts.ContainsKey(mirror))
+        int additions = 0;
+        foreach (string location in instructions.Keys)
         {
-            failedAttempts[mirror] = new List<(string, string)>();
-        }
-        failedAttempts[mirror].Add(mirrorValue);
-
-        if (doublons.ContainsKey(mirror))
-        {
-            (string, string) newValue = doublons
-                 .Where(dico => dico.Key.Equals(mirror))
-                 .SelectMany(dico => dico.Value)
-                 .FirstOrDefault(paire => !paire.Equals(mirrorValue));
-            try
+            if (instructions[location].Item1.Equals("distant"))
             {
-                if (!failedAttempts.ContainsKey(mirror) || !failedAttempts[mirror].Contains(newValue))
+                string reference = instructions[location].Item2.Split(" ")[0];
+
+                if (locationsMap.ContainsKey(reference))
                 {
-                    instructions[mirror] = newValue;
-                    return GetCoordinates(mirror);
+                    int referenceX = locationsMap[reference].Item1;
+                    int relationX = int.Parse(instructions[location].Item2.Split(" ")[1].Split(",")[0]);
+                    int coordonneeX = referenceX + relationX;
+
+                    int referenceY = locationsMap[reference].Item2;
+                    int relationY = int.Parse(instructions[location].Item2.Split(" ")[1].Split(",")[1]);
+                    int coordonneeY = referenceY + relationY;
+
+                    (int, int) coordonnees = (coordonneeX, coordonneeY);
+                    if (locationsMap.ContainsKey(location))
+                    {
+                        if (!locationsMap[location].Equals(coordonnees))
+                            throw new Exception($"Les coordonnées existantes {locationsMap[location]} et nouvellement calculées {coordonnees} de {location} ne correspondent pas");
+                    }
+                    else
+                    {
+                        locationsMap.Add(location, coordonnees);
+                        additions++;
+                    }
+                }                
+            }
+        }
+        return additions;
+    }
+
+    public int AddDoublonsDistant()
+    {
+        int additions = 0;
+        foreach (string location in doublons.Keys)
+        {
+            foreach ((string, string) locationValues in doublons[location])
+            {
+                if (locationValues.Equals(instructions[location]))
+                    continue;
+
+                else if (locationValues.Item1.Equals("distant"))
+                {
+                    string reference = locationValues.Item2.Split(" ")[0];
+
+                    if (locationsMap.ContainsKey(reference))
+                    {
+                        int referenceX = locationsMap[reference].Item1;
+                        int relationX = int.Parse(locationValues.Item2.Split(" ")[1].Split(",")[0]);
+                        int coordonneeX = referenceX + relationX;
+
+                        int referenceY = locationsMap[reference].Item2;
+                        int relationY = int.Parse(locationValues.Item2.Split(" ")[1].Split(",")[1]);
+                        int coordonneeY = referenceY + relationY;
+
+                        (int, int) coordonnees = (coordonneeX, coordonneeY);
+                        if (locationsMap.ContainsKey(location))
+                        {
+                            if (!locationsMap[location].Equals(coordonnees))
+                                throw new Exception($"Les coordonnées existantes {locationsMap[location]} et nouvellement calculées {coordonnees} de {location} ne correspondent pas");
+                        }
+                        else
+                        {
+                            locationsMap.Add(location, coordonnees);
+                            additions++;
+                        }
+                    }
                 }
             }
-            catch (Exception e)
-            {
-                Console.WriteLine($"ERREUR : {e.Message}");
-                return ExploreMirrorAlternatives(mirror);
-            }
         }
+        return additions;
+    }
 
-        else if (mirrorValues.Contains(mirrorValue))
+    public int AddReferencesBetween()
+    {
+        int additions = 0;
+        foreach (string location in instructions.Keys)
         {
-            string newKey = instructions.Where(dico => dico.Value.Item1.Equals(mirrorValue.Item1) && dico.Value.Item2.Equals(mirrorValue.Item2) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
-            
-            if (newKey == null)
-                newKey = doublons.Where(dico => dico.Value.Contains(mirrorValue) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+            if (instructions[location].Item1.Equals("between"))
+            {
+                string referenceOne = instructions[location].Item2.Split(" ")[0];
+                string referenceTwo = instructions[location].Item2.Split(" ")[1];
 
-            try
-            {
-                if (!failedAttempts.ContainsKey(newKey) || !failedAttempts[newKey].Contains(mirrorValue))
-                    return GetCoordinates(newKey);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"ERREUR : {e.Message}");
-                return ExploreMirrorAlternatives(newKey);
+                if (locationsMap.ContainsKey(referenceOne) && locationsMap.ContainsKey(referenceTwo))
+                {
+                    int referenceXOne = locationsMap[referenceOne].Item1;
+                    int referenceXTwo = locationsMap[referenceTwo].Item1;
+                    int coordonneeX = (referenceXOne + referenceXTwo)/ 2;
+
+                    int referenceYOne = locationsMap[referenceOne].Item2;
+                    int referenceYTwo = locationsMap[referenceTwo].Item2;
+                    int coordonneeY = (referenceYOne + referenceYTwo) / 2;
+
+                    (int, int) coordonnees = (coordonneeX, coordonneeY);
+                    if (locationsMap.ContainsKey(location))
+                    {
+                        if (!locationsMap[location].Equals(coordonnees))
+                            throw new Exception($"Les coordonnées existantes {locationsMap[location]} et nouvellement calculées {coordonnees} de {location} ne correspondent pas");
+                    }
+                    else
+                    {
+                        locationsMap.Add(location, coordonnees);
+                        additions++;
+                    }
+                }
             }
         }
+        return additions;
+    }
 
-        throw new Exception($"Aucune valeur miroir valide n'a été trouvée pour la clé {instructionkey}");
+    public int AddDoublonsBetween()
+    {
+        int additions = 0;
+        foreach (string location in doublons.Keys)
+        {
+            foreach ((string, string) locationValues in doublons[location])
+            {
+                if (locationValues.Equals(instructions[location]))
+                    continue;
+
+                else if (locationValues.Item1.Equals("between"))
+                {
+                    string referenceOne = locationValues.Item2.Split(" ")[0];
+                    string referenceTwo = locationValues.Item2.Split(" ")[1];
+
+                    if (locationsMap.ContainsKey(referenceOne) && locationsMap.ContainsKey(referenceTwo))
+                    {
+                        int referenceXOne = locationsMap[referenceOne].Item1;
+                        int referenceXTwo = locationsMap[referenceTwo].Item1;
+                        int coordonneeX = (referenceXOne + referenceXTwo) / 2;
+
+                        int referenceYOne = locationsMap[referenceOne].Item2;
+                        int referenceYTwo = locationsMap[referenceTwo].Item2;
+                        int coordonneeY = (referenceYOne + referenceYTwo) / 2;
+
+                        (int, int) coordonnees = (coordonneeX, coordonneeY);
+                        if (locationsMap.ContainsKey(location))
+                        {
+                            if (!locationsMap[location].Equals(coordonnees))
+                                throw new Exception($"Les coordonnées existantes {locationsMap[location]} et nouvellement calculées {coordonnees} de {location} ne correspondent pas");
+                        }
+                        else
+                        {
+                            locationsMap.Add(location, coordonnees);
+                            additions++;
+                        }
+                    }
+                }
+            }
+        }
+        return additions;
     }
 }
