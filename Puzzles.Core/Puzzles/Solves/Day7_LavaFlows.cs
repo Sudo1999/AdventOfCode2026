@@ -13,6 +13,8 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
     public required Dictionary<string, (string, string)> instructions;
     public required Dictionary<string, List<(string, string)>> doublons;
+    public Dictionary<string, List<(string, string)>> failedAttempts;
+    public List<(string, string)> mirrorValues;
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
@@ -20,7 +22,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
         // Récupération de toutes les données, en stockant les doublons dans un second dictionnaire
         instructions = new Dictionary<string, (string, string)>();
-        doublons = new Dictionary<string, List<(string, string)>>();
+        doublons = new Dictionary<string, List<(string, string)>>();    // (Triplets => KD, QCK, QMRH, HFKGF, NC)
 
         foreach (string line in File.ReadLines(inputPath))
         {
@@ -68,127 +70,59 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         Console.WriteLine();
 
 
-        //// DEUXIEME ETOILE
+        //// SECONDE ETOILE
 
-        // Classification et traitement des entrées du puzzle
+        // Constitution d'une liste des valeurs dupliquées
 
-        bool doublonsRemain = false;
-        bool moreThanDoublonsRemain = false;    // (Triplets dico'origine => KD, QCK, QMRH, HFKGF, NC)
-        Dictionary<string, List<(string, string)>> doublonsTransit = new Dictionary<string, List<(string, string)>>();
-        foreach (string key in doublons.Keys)
+        mirrorValues = new List<(string, string)>();
+
+        HashSet<string> selectHashSet;
+        foreach ((string, string) dicoValue in instructions.Values)
         {
-            foreach ((string, string) doublonValue in doublons[key])
+            selectHashSet = new HashSet<string>();
+            selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
+            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
+
+            if (selectHashSet.Count > 1)
+                mirrorValues.Add(dicoValue);
+        }
+
+        List<(string, string)> allDoublonsValues = new List<(string, string)>();
+        foreach (List<(string, string)> listValues in doublons.Values)
+        {
+            foreach ((string, string) dicoValue in listValues)
             {
-                switch (doublonValue.Item1)
-                {
-                    case "at":
-                        doublonsTransit.TryAdd(key, new List<(string, string)>());
-                        doublonsTransit[key].Add(doublonValue);
-                        break;
-
-                    case "between":
-                        bool valide = instructions.ContainsKey(doublonValue.Item2.Split(" ")[0]) && instructions.ContainsKey(doublonValue.Item2.Split(" ")[1]);
-
-                        HashSet<string> selectHashSet = new HashSet<string>();
-                        selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(doublonValue)).Select(dico => dico.Key));
-                        selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Equals(doublonValue)).Select(dico => dico.Key));
-                        bool mirrorexists = selectHashSet.Count > 1;
-
-                        if (valide || mirrorexists)
-                        {
-                            doublonsTransit.TryAdd(key, new List<(string, string)>());
-                            doublonsTransit[key].Add(doublonValue);
-                        }
-                        break;
-
-                    case "distant":
-                        valide = instructions.ContainsKey(doublonValue.Item2.Split(" ")[0]);
-
-                        selectHashSet = new HashSet<string>();
-                        selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(doublonValue)).Select(dico => dico.Key));
-                        selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Equals(doublonValue)).Select(dico => dico.Key));
-                        mirrorexists = selectHashSet.Count > 1;
-
-                        if (valide || mirrorexists)
-                        {
-                            doublonsTransit.TryAdd(key, new List<(string, string)>());
-                            doublonsTransit[key].Add(doublonValue);
-                        }
-                        break;
-
-                    default:
-                        throw new Exception($"Erreur dans la lecture des doublons de {key}");
-                }
-            }
-
-            // Conservation ou suppression du doublon dans le dictionnaire de transit
-
-            if (doublonsTransit.ContainsKey(key) && (doublonsTransit[key] == null || doublonsTransit[key].Count == 0))
-                doublonsTransit.Remove(key);
-
-            else if (doublonsTransit.ContainsKey(key) && doublonsTransit[key].Count == 1)
-            {
-                (string, string) oldvalue = instructions[key];
-                instructions[key] = doublonsTransit[key][0];
-                doublonsTransit.Remove(key);
-            }
-            else if (doublonsTransit.ContainsKey(key) && doublonsTransit[key].Count >= 2)
-            {
-                doublonsRemain = true;
-                moreThanDoublonsRemain = doublonsTransit[key].Count > 2 ? true : moreThanDoublonsRemain;
+                allDoublonsValues.Add(dicoValue);
             }
         }
 
-        doublons.Clear();
-        doublons = doublonsTransit;
-
-        if (moreThanDoublonsRemain)
-            Console.WriteLine($"Attention certaines clés ont gardé plus de deux entrées");
-        else if (doublonsRemain)
-            Console.WriteLine($"Les {doublons.Keys.Count} doublons restant sont {string.Join(", ", doublons.Keys)}");
-        else
-            Console.WriteLine("Il ne reste plus aucun doublon");
-        Console.WriteLine();
+        foreach ((string, string) dicoValue in allDoublonsValues)
+        {
+            if (allDoublonsValues.Where(tuple => tuple.Equals(dicoValue)).ToList().Count > 1)
+                mirrorValues.Add(dicoValue);
+        }
 
         // Recherche de la coordonnée de X
 
         (int, int) X = (0, 0);
         string mirror = "X";
+        failedAttempts = new Dictionary<string, List<(string, string)>>();
 
-        int turn = 0;
-        while (X.Equals((0, 0)) && (turn < 10))
+        try
         {
-            try
-            {
-                X = GetCoordinates(mirror);
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine($"ERREUR : {e.Message}");
+            X = GetCoordinates(mirror);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"ERREUR : {e.Message}");
 
-                //   X is between JSVPTW and SSWTFD
-                // RQV is between JSVPTW and SSWTFD
-                // RQV is -21,-4 from WS
-                //  BT is -21,-4 from WS
-                // (etc.)
+            //   X is between JSVPTW and SSWTFD
+            // RQV is between JSVPTW and SSWTFD
+            // RQV is -21,-4 from WS
+            //  BT is -21,-4 from WS
+            // (etc.)
 
-                // Si on arrive ici on cherche une localisation miroir qui propose la même instruction
-
-                (string, string) mirrorValue = (instructions[mirror].Item1, instructions[mirror].Item2);
-
-                HashSet<string> selectHashSet = new HashSet<string>();
-                selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key));
-                selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key));
-                bool mirrorexists = selectHashSet.Count > 1;
-
-                string newkey = string.Empty;
-                if (mirrorexists)
-                {
-                    newkey = instructions.Where(dico => dico.Value.Equals(mirrorValue) && dico.Key != mirror).Select(dico => dico.Key).FirstOrDefault();
-                    mirror = newkey;
-                }
-            }
-            turn++;
+            X = ExploreMirrorAlternatives(mirror);
         }
 
         Console.WriteLine($"Le résultat de la seconde étoile est {X.Item1},{X.Item2}");
@@ -233,5 +167,60 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             default:
                 throw new Exception($"Erreur dans la recherche des coordonnées de {instructionkey}");
         }
+    }
+
+    public (int, int) ExploreMirrorAlternatives(string instructionkey)
+    {
+        // On cherche soit un doublon de la même clé, soit une localisation miroir de la même instruction
+
+        string mirror = instructionkey;
+        (string, string) mirrorValue = instructions[instructionkey];
+        if (!failedAttempts.ContainsKey(mirror))
+        {
+            failedAttempts[mirror] = new List<(string, string)>();
+        }
+        failedAttempts[mirror].Add(mirrorValue);
+
+        if (doublons.ContainsKey(mirror))
+        {
+            (string, string) newValue = doublons
+                 .Where(dico => dico.Key.Equals(mirror))
+                 .SelectMany(dico => dico.Value)
+                 .FirstOrDefault(paire => !paire.Equals(mirrorValue));
+            try
+            {
+                if (!failedAttempts.ContainsKey(mirror) || !failedAttempts[mirror].Contains(newValue))
+                {
+                    instructions[mirror] = newValue;
+                    return GetCoordinates(mirror);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"ERREUR : {e.Message}");
+                return ExploreMirrorAlternatives(mirror);
+            }
+        }
+
+        else if (mirrorValues.Contains(mirrorValue))
+        {
+            string newKey = instructions.Where(dico => dico.Value.Item1.Equals(mirrorValue.Item1) && dico.Value.Item2.Equals(mirrorValue.Item2) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+            
+            if (newKey == null)
+                newKey = doublons.Where(dico => dico.Value.Contains(mirrorValue) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+
+            try
+            {
+                if (!failedAttempts.ContainsKey(newKey) || !failedAttempts[newKey].Contains(mirrorValue))
+                    return GetCoordinates(newKey);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"ERREUR : {e.Message}");
+                return ExploreMirrorAlternatives(newKey);
+            }
+        }
+
+        throw new Exception($"Aucune valeur miroir valide n'a été trouvée pour la clé {instructionkey}");
     }
 }

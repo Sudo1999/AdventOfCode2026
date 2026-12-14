@@ -1,9 +1,14 @@
 RQV is between JSVPTW and SSWTFD
+MT is +38,-85 from TBBSP
+KQQF is -271,+78 from TNNJM
+MJB is +38,-85 from TBBSP
 A is at 10606,13707
 B is +17,-161 from A
+B is +100,-100 from E
 C is -91,+60 from D
 E is at 10379,13888
 G is +0,-0 from H
+C is +100,-100 from E
 SHOVEL is between F and C
 BT is -21,-4 from WS
 F is at 9960,13817
