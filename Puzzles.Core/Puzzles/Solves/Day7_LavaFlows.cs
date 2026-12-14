@@ -14,7 +14,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
     public required Dictionary<string, (string, string)> instructions;
     public required Dictionary<string, List<(string, string)>> doublons;
     public required Dictionary<string, (int, int)> locationsMap;
-    public List<(string, string)> mirrorValues;
+    public HashSet<(string, string)> mirrorValues;
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
@@ -80,14 +80,14 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
         // Liste des valeurs dupliquées
 
-        mirrorValues = new List<(string, string)>();
+        mirrorValues = new HashSet<(string, string)>();
 
         HashSet<string> selectHashSet;
         foreach ((string, string) dicoValue in instructions.Values)
         {
             selectHashSet = new HashSet<string>();
             selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
-            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
+            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Contains(dicoValue)).Select(dico => dico.Key));
 
             if (selectHashSet.Count > 1)
                 mirrorValues.Add(dicoValue);
@@ -154,6 +154,30 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             sommeAdditions += AddReferencesBetween();
             sommeAdditions += AddDoublonsBetween();
         }
+
+        // Locations identifiables grâce aux valeurs miroirs
+
+        foreach ((string, string) mirrorValue in mirrorValues)
+        {
+            HashSet<string> mirrorKeys = instructions.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key).ToHashSet();
+            if (allDoublonsValues.Contains(mirrorValue))
+                mirrorKeys.UnionWith(doublons.Where(dico => dico.Value.Contains(mirrorValue)).Select(dico => dico.Key));
+
+            string referencekey = mirrorKeys.Where(k => locationsMap.ContainsKey(k)).FirstOrDefault();
+            if (referencekey != null)
+            {
+                foreach (string mirrorkey in mirrorKeys)
+                {
+                    locationsMap[mirrorkey] = locationsMap[referencekey];
+                }
+            }
+        }
+
+        sommeAdditions = 0;
+        sommeAdditions += AddReferencesDistant();
+        sommeAdditions += AddDoublonsDistant();
+        sommeAdditions += AddReferencesBetween();
+        sommeAdditions += AddDoublonsBetween();
 
         // Recherche des coordonnées de X
 
