@@ -603,11 +603,18 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             doublons[newkey].Add(newvalue);
         }
 
-        // On arrive ici avec une nouvelle valeur, qui permet de trouver une nouvelle clé miroir
-        mirror = instructions.Where(dico => dico.Value.Equals(newvalue)).Select(dico => dico.Key).FirstOrDefault();
-        if (mirror == null)
-            mirror = doublons.Where(dico => dico.Value.Contains(newvalue)).Select(dico => dico.Key).FirstOrDefault();
+        // On arrive ici avec une nouvelle clé qui prend la place de la précédente dans la recherche
+        // On permute les valeurs entre doublons et instructions, pour continuer avec la nouvelle valeur
 
+        if (!doublons.ContainsKey(newkey))
+        {
+            doublons[newkey] = new List<(string, string)>();
+            doublons[newkey].Add(instructions[newkey]);
+        }
+        doublons[newkey].Add(newvalue);
+        instructions[newkey] = newvalue;
+
+        mirror = newkey;
         try
         {
             return GetCoordinates(mirror);
