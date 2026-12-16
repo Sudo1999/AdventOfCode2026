@@ -3,8 +3,9 @@
 namespace Puzzles.Core;
 
 using System;
-using System.Diagnostics.Tracing;
+using System.Collections;
 using System.Threading.Tasks;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 {
@@ -80,35 +81,6 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         //  BT is -21,-4 from WS
         // (etc.)
 
-        // Recensement des valeurs dupliquées
-
-        mirrorValuesHashSet = new HashSet<(string, string)>();
-
-        HashSet<string> selectHashSet;
-        foreach ((string, string) dicoValue in instructions.Values)
-        {
-            selectHashSet = new HashSet<string>();
-            selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
-            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Contains(dicoValue)).Select(dico => dico.Key));
-
-            if (selectHashSet.Count > 1)
-                mirrorValuesHashSet.Add(dicoValue);
-        }
-
-        List<(string, string)> allDoublonsValues = new List<(string, string)>();
-        foreach (List<(string, string)> listValues in doublons.Values)
-        {
-            foreach ((string, string) dicoValue in listValues)
-            {
-                allDoublonsValues.Add(dicoValue);
-            }
-        }
-        foreach ((string, string) dicoValue in allDoublonsValues)
-        {
-            if (allDoublonsValues.Where(tuple => tuple.Equals(dicoValue)).ToList().Count > 1)
-                mirrorValuesHashSet.Add(dicoValue);
-        }
-
         // Calcul des coordonnées de toutes les références accessibles
 
         locationsMap = new Dictionary<string, (int, int)>();
@@ -139,6 +111,115 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             }
         }
 
+        // Duplication inversée de toutes les relations entre deux points
+        // (Mise en sommeil à cause des boucles infinies qui sont créées)
+
+        Dictionary<string, (string, string)> extendsinstructions = new Dictionary<string, (string, string)>();
+        Dictionary<string, List<(string, string)>> extendsdoublons = doublons.ToDictionary(
+            paire => paire.Key, 
+            paire => new List<(string, string)>(paire.Value)
+            );
+
+        foreach (string existantkey in instructions.Keys)
+        {
+            if (instructions[existantkey].Item1.Equals("distant"))
+            {
+                string invertedkey = instructions[existantkey].Item2.Split(" ")[0];
+                int invertedX = -int.Parse(instructions[existantkey].Item2.Split(" ")[1].Split(",")[0]);
+                int invertedY = -int.Parse(instructions[existantkey].Item2.Split(" ")[1].Split(",")[1]);
+                string item1 = $"distant";
+                string item2 = $"{existantkey} {invertedX},{invertedY}";
+
+                if (instructions.ContainsKey(invertedkey)) {
+                    if (extendsdoublons.ContainsKey(invertedkey))
+                    {
+                        extendsdoublons[invertedkey].Add((item1, item2));
+                    }
+                    else
+                    {
+                        extendsdoublons[invertedkey] = new List<(string, string)>();
+                        extendsdoublons[invertedkey].Add(instructions[invertedkey]);
+                        extendsdoublons[invertedkey].Add((item1, item2));
+                    }
+                }
+                else
+                {
+                    extendsinstructions[invertedkey] = ((item1, item2));
+                }
+            }
+        }
+        foreach (string existantkey in doublons.Keys)
+        {
+            foreach ((string, string) paire in doublons[existantkey])
+            {
+                if (paire.Item1.Equals("distant"))
+                {
+                    string invertedkey = paire.Item2.Split(" ")[0];
+                    int invertedX = -int.Parse(paire.Item2.Split(" ")[1].Split(",")[0]);
+                    int invertedY = -int.Parse(paire.Item2.Split(" ")[1].Split(",")[1]);
+                    string item1 = $"distant";
+                    string item2 = $"{existantkey} {invertedX},{invertedY}";
+
+                    if (instructions.ContainsKey(invertedkey))
+                    {
+                        if (extendsdoublons.ContainsKey(invertedkey))
+                        {
+                            extendsdoublons[invertedkey].Add((item1, item2));
+                        }
+                        else
+                        {
+                            extendsdoublons[invertedkey] = new List<(string, string)>();
+                            extendsdoublons[invertedkey].Add(instructions[invertedkey]);
+                            extendsdoublons[invertedkey].Add((item1, item2));
+                        }
+                    }
+                    else
+                    {
+                    extendsinstructions[invertedkey] = ((item1, item2));
+                    }
+                }
+            }
+        }
+
+        //doublons = extendsdoublons;
+        //foreach (var invertedpair in extendsinstructions)
+        //{
+        //    instructions[invertedpair.Key] = invertedpair.Value;
+        //}
+
+        // Recensement des valeurs dupliquées
+
+        mirrorValuesHashSet = new HashSet<(string, string)>();
+
+        // Valeurs présentes dans instructions ou dans instructions et dans doublons
+        HashSet<string> selectHashSet;
+        foreach ((string, string) dicoValue in instructions.Values)
+        {
+            selectHashSet = new HashSet<string>();
+            selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
+            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Contains(dicoValue)).Select(dico => dico.Key));
+
+            if (selectHashSet.Count > 1)
+                mirrorValuesHashSet.Add(dicoValue);
+        }
+
+        List<(string, string)> allDoublonsValues = new List<(string, string)>();
+        foreach (List<(string, string)> listOfValues in doublons.Values)
+        {
+            foreach ((string, string) dicoValue in listOfValues)
+            {
+                allDoublonsValues.Add(dicoValue);
+            }
+        }
+        // Valeurs présentes seulement dans doublons
+        foreach ((string, string) dicoValue in allDoublonsValues)
+        {
+            if (allDoublonsValues.Where(tuple => tuple.Equals(dicoValue)).ToList().Count > 1)
+                mirrorValuesHashSet.Add(dicoValue);
+        }
+
+        // Poursuite du calcul des coordonnées
+
         int sommeAdditions = 0;
         // Références par rapport à un autre point (Exemple : TQGKJ is +160,-5 from SK)
         sommeAdditions += AddReferencesDistant();
@@ -147,15 +228,6 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         // Références par rapport à deux autres points (Exemple : BK is between JFMRPT and VRQD)
         sommeAdditions += AddReferencesBetween();
         sommeAdditions += AddDoublonsBetween();
-
-        while (sommeAdditions > 0)
-        {
-            sommeAdditions = 0;
-            sommeAdditions += AddReferencesDistant();
-            sommeAdditions += AddDoublonsDistant();
-            sommeAdditions += AddReferencesBetween();
-            sommeAdditions += AddDoublonsBetween();
-        }
 
         // Locations identifiables grâce aux valeurs miroirs
 
@@ -175,17 +247,24 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             }
         }
 
-        sommeAdditions = 0;
-        sommeAdditions += AddReferencesDistant();
-        sommeAdditions += AddDoublonsDistant();
-        sommeAdditions += AddReferencesBetween();
-        sommeAdditions += AddDoublonsBetween();
+        sommeAdditions = 1;
+        while (sommeAdditions > 0)
+        {
+            sommeAdditions = 0;
+            sommeAdditions += AddReferencesDistant();
+            sommeAdditions += AddDoublonsDistant();
+            sommeAdditions += AddReferencesBetween();
+            sommeAdditions += AddDoublonsBetween();
+        }
 
         // Un seul ajout qui n'en génère plus aucun autre (locationsMap = 250, instructions = 613, doublons = 181
         // (doublons et triplets), allDoublonsValues = 367 = (181 x 2) + 5 triplets)
 
+        // Si ajout des références inversées, locationsMap = 288, instructions = 784, doublons = 309
+        // (doublons et triplets), allDoublonsValues = 665 = (309 x 2) + 41 triplets + 3 quadruplets ; mirrorValuesHashSet = 92
+
         // A ce stade X n'a toujours pas de coordonnées :
-        //locationX = locationsMap["X"];      // => KeyNotFoundException: The given key 'X' was not present in the dictionary
+        //(int, int) locationX = locationsMap["X"];      // => KeyNotFoundException: The given key 'X' was not present in the dictionary
 
         // Recherche des coordonnées de X par l'intermédiaire des alternatives
 
@@ -194,17 +273,11 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
         try
         {
-            locationX = GetCoordinates(mirror);
+                locationX = GetCoordinates(mirror);
         }
         catch (Exception e)
         {
             Console.WriteLine($"ERREUR : {e.Message}");
-
-            //   X is between JSVPTW and SSWTFD
-            // RQV is between JSVPTW and SSWTFD
-            // RQV is -21,-4 from WS
-            //  BT is -21,-4 from WS
-            // (etc.)
 
             failedAttempts = new Dictionary<string, List<(string, string)>>();
             failedAttempts[mirror] = new List<(string, string)>();
@@ -221,8 +294,14 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
     public (int, int) GetCoordinates(string instructionkey)
     {
-        string type = instructions[instructionkey].Item1;
-        string content = instructions[instructionkey].Item2;
+        (string, string) instructionvalue = instructions[instructionkey];
+        return GetCoordinates(instructionkey, instructionvalue);
+    }
+
+    public (int, int) GetCoordinates(string instructionkey, (string, string) currentvalue)
+    {
+        string type = currentvalue.Item1;
+        string content = currentvalue.Item2;
 
         switch (type)
         {
@@ -422,6 +501,9 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
     public (int, int) ExploreMirrorAlternatives(string instructionkey)
     {
+        if (locationsMap.ContainsKey(instructionkey))
+            return locationsMap[instructionkey];
+
         // On cherche la clé qui possède la même valeur erronée, et ensuite son doublon pour continuer avec la nouvelle valeur
 
         string mirror = instructionkey;
@@ -429,16 +511,19 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         (string, string) mirrorValue = instructions[instructionkey];
         (string, string) newvalue = default;
 
-        // On cherche une autre clé ayant la même valeur
+        // On cherche une autre clé ayant la même valeur erronée
         if (mirrorValuesHashSet.Contains(mirrorValue))
         {
             newkey = instructions.Where(dico => dico.Value.Item1.Equals(mirrorValue.Item1) && dico.Value.Item2.Equals(mirrorValue.Item2) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
 
             if (newkey == null)
                 newkey = doublons.Where(dico => dico.Value.Contains(mirrorValue) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+
+            if (newkey != null && locationsMap.ContainsKey(newkey))
+                return locationsMap[newkey];
         }
 
-        // On cherche dans les doublons une seconde valeur attribuée à la nouvelle clé
+        // On lui cherche une seconde valeur pour lui trouver une nouvelle clé miroir 
         if (doublons.ContainsKey(newkey) && doublons[newkey].Count == 2)
         {
             newvalue = doublons
@@ -449,7 +534,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         else if (doublons.ContainsKey(newkey))
         {
             // Gestion si nécessaire des cas de triplets
-            Console.WriteLine("Présence de triplet dans les références");
+            throw new Exception("Présence de triplet dans les références");
         }
         else
         {
@@ -508,27 +593,29 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 Console.WriteLine($"Aucune clé ne se réfère de façon secondaire à {newkey} dans instructions");
             else if (referencesOfNewkey.Count > 1)
                 Console.WriteLine($"Attention plus d'une clé se réfère de façon secondaire à {newkey} dans instructions");
+
+            // Si referencesOfNewkey.Count == 1 je dois ajouter la nouvelle valeur newvalue de newkey dans doublons
+            if (!doublons.ContainsKey(newkey))
+            {
+                doublons[newkey] = new List<(string, string)>();
+                doublons[newkey].Add(instructions[newkey]);
+            }
+            doublons[newkey].Add(newvalue);
         }
 
-        // On arrive ici avec une nouvelle clé qui peut prendre la place de la précédente dans la recherche, et une nouvelle valeur
-
-        if (!doublons.ContainsKey(newkey))
-        {
-            doublons[newkey] = new List<(string, string)>();
-            doublons[newkey].Add(instructions[newkey]);
-        }
-        doublons[newkey].Add(newvalue);
-
-        instructions[newkey] = newvalue;
+        // On arrive ici avec une nouvelle valeur, qui permet de trouver une nouvelle clé miroir
+        mirror = instructions.Where(dico => dico.Value.Equals(newvalue)).Select(dico => dico.Key).FirstOrDefault();
+        if (mirror == null)
+            mirror = doublons.Where(dico => dico.Value.Contains(newvalue)).Select(dico => dico.Key).FirstOrDefault();
 
         try
         {
-            return GetCoordinates(newkey);
+            return GetCoordinates(mirror);
         }
         catch (Exception e)
         {
-            Console.WriteLine($"ERREUR : {e.Message}");
-            return ExploreMirrorAlternatives(newkey);
+            Console.WriteLine($"Erreur : {e.Message}");
+            return ExploreMirrorAlternatives(mirror);
         }
 
         throw new Exception($"Aucune valeur miroir valide n'a été trouvée pour la clé {instructionkey}");
