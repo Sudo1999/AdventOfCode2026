@@ -13,11 +13,12 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
     public string inputFile => Nom + ".txt";
     //public string inputFile => Nom + "_Test.txt";
 
-    public required Dictionary<string, (string, string)> instructions;
-    public required Dictionary<string, List<(string, string)>> doublons;
-    public required Dictionary<string, List<(string, string)>> failedAttempts;
-    public required Dictionary<string, (int, int)> locationsMap;
-    public HashSet<(string, string)> mirrorValuesHashSet;
+    private Dictionary<string, (string, string)> instructions;
+    private Dictionary<string, List<(string, string)>> doublons;
+    private Dictionary<string, List<(string, string)>> failedAttempts;
+    private Dictionary<string, (int, int)> locationsMap;
+    private HashSet<(string, string)> mirrorValuesHashSet;
+    private List<(string, string)> allDoublonsValues;
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
@@ -111,12 +112,18 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             }
         }
 
-        // Duplication inversée de toutes les relations entre deux points
-        // (Mise en sommeil à cause des boucles infinies qui sont créées)
+        // Duplication inversée de toutes les relations de type distant entre deux points
+        // (Annulée plus tard à cause des boucles infinies qui sont créées, mais en conservant les ajouts à locationsMap)
+
+        Dictionary<string, (string, string)> originalInstructions = new Dictionary<string, (string, string)>(instructions);
+        Dictionary<string, List<(string, string)>> originalDoublons = doublons.ToDictionary(
+            paire => paire.Key,
+            paire => new List<(string, string)>(paire.Value)
+            );
 
         Dictionary<string, (string, string)> extendsinstructions = new Dictionary<string, (string, string)>();
         Dictionary<string, List<(string, string)>> extendsdoublons = doublons.ToDictionary(
-            paire => paire.Key, 
+            paire => paire.Key,
             paire => new List<(string, string)>(paire.Value)
             );
 
@@ -175,19 +182,19 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                     }
                     else
                     {
-                    extendsinstructions[invertedkey] = ((item1, item2));
+                        extendsinstructions[invertedkey] = ((item1, item2));
                     }
                 }
             }
         }
 
-        //doublons = extendsdoublons;
-        //foreach (var invertedpair in extendsinstructions)
-        //{
-        //    instructions[invertedpair.Key] = invertedpair.Value;
-        //}
+        doublons = extendsdoublons;
+        foreach (var invertedpair in extendsinstructions)
+        {
+            instructions[invertedpair.Key] = invertedpair.Value;
+        }
 
-        // Recensement des valeurs dupliquées
+        // Recensement des valeurs miroir (attribuées à plusieurs clés)
 
         mirrorValuesHashSet = new HashSet<(string, string)>();
 
@@ -203,7 +210,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 mirrorValuesHashSet.Add(dicoValue);
         }
 
-        List<(string, string)> allDoublonsValues = new List<(string, string)>();
+        allDoublonsValues = new List<(string, string)>();
         foreach (List<(string, string)> listOfValues in doublons.Values)
         {
             foreach ((string, string) dicoValue in listOfValues)
@@ -218,49 +225,44 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 mirrorValuesHashSet.Add(dicoValue);
         }
 
-        // Poursuite du calcul des coordonnées
+        // Coordonnées identifiées grâce au partage d'une valeur miroir avec une clé déjà localisée
+        AddLocationsWithMirrorValues();
 
-        int sommeAdditions = 0;
         // Références par rapport à un autre point (Exemple : TQGKJ is +160,-5 from SK)
-        sommeAdditions += AddReferencesDistant();
-        sommeAdditions += AddDoublonsDistant();
+        AddReferencesDistant();
+        AddDoublonsDistant();
 
         // Références par rapport à deux autres points (Exemple : BK is between JFMRPT and VRQD)
-        sommeAdditions += AddReferencesBetween();
-        sommeAdditions += AddDoublonsBetween();
+        AddReferencesBetween();
+        AddDoublonsBetween();
 
-        // Locations identifiables grâce aux valeurs miroirs
-
-        foreach ((string, string) mirrorValue in mirrorValuesHashSet)
-        {
-            HashSet<string> mirrorKeys = instructions.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key).ToHashSet();
-            if (allDoublonsValues.Contains(mirrorValue))
-                mirrorKeys.UnionWith(doublons.Where(dico => dico.Value.Contains(mirrorValue)).Select(dico => dico.Key));
-
-            string referencekey = mirrorKeys.Where(k => locationsMap.ContainsKey(k)).FirstOrDefault();
-            if (referencekey != null)
-            {
-                foreach (string mirrorkey in mirrorKeys)
-                {
-                    locationsMap[mirrorkey] = locationsMap[referencekey];
-                }
-            }
-        }
-
-        sommeAdditions = 1;
+        int sommeAdditions = 1;
         while (sommeAdditions > 0)
         {
             sommeAdditions = 0;
+            sommeAdditions += AddLocationsWithMirrorValues();
             sommeAdditions += AddReferencesDistant();
             sommeAdditions += AddDoublonsDistant();
             sommeAdditions += AddReferencesBetween();
             sommeAdditions += AddDoublonsBetween();
         }
 
+        // On récupère les dictionnaires instructions et doublons originaux pour éviter les boucles infinies mais on garde locationsMap
+        instructions = new Dictionary<string, (string, string)>(originalInstructions);
+        doublons = originalDoublons.ToDictionary(
+            paire => paire.Key,
+            paire => new List<(string, string)>(paire.Value)
+            );
+
+        // Mappage des références Between
+
+        List<string[]> triosBetwween = new List<string[]>();
+
+
         // Un seul ajout qui n'en génère plus aucun autre (locationsMap = 250, instructions = 613, doublons = 181
         // (doublons et triplets), allDoublonsValues = 367 = (181 x 2) + 5 triplets)
 
-        // Si ajout des références inversées, locationsMap = 288, instructions = 784, doublons = 309
+        // Après ajout des références inversées, locationsMap = 288, instructions = 784, doublons = 309
         // (doublons et triplets), allDoublonsValues = 665 = (309 x 2) + 41 triplets + 3 quadruplets ; mirrorValuesHashSet = 92
 
         // A ce stade X n'a toujours pas de coordonnées :
@@ -491,6 +493,30 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                             additions++;
                         }
                     }
+                }
+            }
+        }
+        return additions;
+    }
+
+    public int AddLocationsWithMirrorValues()
+    {
+        int additions = 0;
+        foreach ((string, string) mirrorValue in mirrorValuesHashSet)
+        {
+            // On récupère la ou les clés ayant une vleur miroir dans instructions
+            HashSet<string> mirrorKeys = instructions.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key).ToHashSet();
+            // On fait la même chose dans doublons
+            if (allDoublonsValues.Contains(mirrorValue))
+                mirrorKeys.UnionWith(doublons.Where(dico => dico.Value.Contains(mirrorValue)).Select(dico => dico.Key));
+
+            string referencekey = mirrorKeys.Where(k => locationsMap.ContainsKey(k)).FirstOrDefault();
+            if (referencekey != null)
+            {
+                additions = mirrorKeys.Count - mirrorKeys.Where(k => locationsMap.ContainsKey(k)).Count();
+                foreach (string mirrorkey in mirrorKeys)
+                {
+                    locationsMap[mirrorkey] = locationsMap[referencekey];
                 }
             }
         }
