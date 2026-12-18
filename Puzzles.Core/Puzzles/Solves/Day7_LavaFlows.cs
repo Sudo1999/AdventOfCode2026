@@ -419,7 +419,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
 
         Console.WriteLine($"Le résultat de la seconde étoile est {locationXx},{locationXy}");
-        //return;
+        return;
 
         // Recherche des coordonnées de X
 
