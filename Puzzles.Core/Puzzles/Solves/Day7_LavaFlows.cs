@@ -95,15 +95,15 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         }
         foreach (string location in doublons.Keys)      // doublons = new Dictionary<string, List<(string, string)>>();
         {
-            foreach ((string, string) locationValues in doublons[location])
+            foreach ((string, string) locationValue in doublons[location])
             {
-                if (locationValues.Equals(instructions[location]))
+                if (locationValue.Equals(instructions[location]))
                     continue;
                 else
                 {
-                    if (locationValues.Item1.Equals("at"))
+                    if (locationValue.Item1.Equals("at"))
                     {
-                        (int, int) coordonnees = (int.Parse(locationValues.Item2.Split(",")[0]), int.Parse(locationValues.Item2.Split(",")[1]));
+                        (int, int) coordonnees = (int.Parse(locationValue.Item2.Split(",")[0]), int.Parse(locationValue.Item2.Split(",")[1]));
                         locationsMap.Add(location, coordonnees);
                     }
                 }
@@ -113,16 +113,16 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         // Duplication inversée de toutes les relations de type distant entre deux points
         // (Annulée plus tard à cause des boucles infinies qui sont créées, mais en conservant les ajouts à locationsMap)
 
-        Dictionary<string, (string, string)> originalInstructions = new Dictionary<string, (string, string)>(instructions);
-        Dictionary<string, List<(string, string)>> originalDoublons = doublons.ToDictionary(
-            paire => paire.Key,
-            paire => new List<(string, string)>(paire.Value)
+        Dictionary<string, (string, string)> originalinstructions = new Dictionary<string, (string, string)>(instructions);
+        Dictionary<string, List<(string, string)>> originaldoublons = doublons.ToDictionary(
+            db => db.Key,
+            db => new List<(string, string)>(db.Value)
             );
 
         Dictionary<string, (string, string)> extendsinstructions = new Dictionary<string, (string, string)>();
         Dictionary<string, List<(string, string)>> extendsdoublons = doublons.ToDictionary(
-            paire => paire.Key,
-            paire => new List<(string, string)>(paire.Value)
+            db => db.Key,
+            db => new List<(string, string)>(db.Value)
             );
 
         foreach (string existantkey in instructions.Keys)
@@ -155,13 +155,13 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         }
         foreach (string existantkey in doublons.Keys)
         {
-            foreach ((string, string) paire in doublons[existantkey])
+            foreach ((string, string) existantvalue in doublons[existantkey])
             {
-                if (paire.Item1.Equals("distant"))
+                if (existantvalue.Item1.Equals("distant"))
                 {
-                    string invertedkey = paire.Item2.Split(" ")[0];
-                    int invertedX = -int.Parse(paire.Item2.Split(" ")[1].Split(",")[0]);
-                    int invertedY = -int.Parse(paire.Item2.Split(" ")[1].Split(",")[1]);
+                    string invertedkey = existantvalue.Item2.Split(" ")[0];
+                    int invertedX = -int.Parse(existantvalue.Item2.Split(" ")[1].Split(",")[0]);
+                    int invertedY = -int.Parse(existantvalue.Item2.Split(" ")[1].Split(",")[1]);
                     string item1 = $"distant";
                     string item2 = $"{existantkey} {invertedX},{invertedY}";
 
@@ -187,40 +187,40 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         }
 
         doublons = extendsdoublons;
-        foreach (var invertedpair in extendsinstructions)
+        foreach (var keyvaluepair in extendsinstructions)
         {
-            instructions[invertedpair.Key] = invertedpair.Value;
+            instructions[keyvaluepair.Key] = keyvaluepair.Value;
         }
 
         // Recensement des valeurs miroir (attribuées à plusieurs clés)
 
         mirrorValuesHashSet = new HashSet<(string, string)>();
 
-        // Valeurs présentes dans instructions ou dans instructions et dans doublons
+        // Valeurs présentes en double dans instructions ou dans instructions et dans doublons
         HashSet<string> selectHashSet;
-        foreach ((string, string) dicoValue in instructions.Values)
+        foreach ((string, string) locationValue in instructions.Values)
         {
             selectHashSet = new HashSet<string>();
-            selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(dicoValue)).Select(dico => dico.Key));
-            selectHashSet.UnionWith(doublons.Where(dico => dico.Value.Contains(dicoValue)).Select(dico => dico.Key));
+            selectHashSet.UnionWith(instructions.Where(dico => dico.Value.Equals(locationValue)).Select(dico => dico.Key));
+            selectHashSet.UnionWith(doublons.Where(db => db.Value.Contains(locationValue)).Select(db => db.Key));
 
             if (selectHashSet.Count > 1)
-                mirrorValuesHashSet.Add(dicoValue);
+                mirrorValuesHashSet.Add(locationValue);
         }
 
         allDoublonsValues = new List<(string, string)>();
-        foreach (List<(string, string)> listOfValues in doublons.Values)
+        foreach (List<(string, string)> valuesList in doublons.Values)
         {
-            foreach ((string, string) dicoValue in listOfValues)
+            foreach ((string, string) locationValue in valuesList)
             {
-                allDoublonsValues.Add(dicoValue);
+                allDoublonsValues.Add(locationValue);
             }
         }
-        // Valeurs présentes seulement dans doublons
-        foreach ((string, string) dicoValue in allDoublonsValues)
+        // Valeurs présentes en double seulement dans doublons
+        foreach ((string, string) locationValue in allDoublonsValues)
         {
-            if (allDoublonsValues.Where(tuple => tuple.Equals(dicoValue)).ToList().Count > 1)
-                mirrorValuesHashSet.Add(dicoValue);
+            if (allDoublonsValues.Where(tuple => tuple.Equals(locationValue)).ToList().Count > 1)
+                mirrorValuesHashSet.Add(locationValue);
         }
 
         // Coordonnées identifiées grâce au partage d'une valeur miroir avec une clé déjà localisée
@@ -245,43 +245,41 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             sommeAdditions += AddDoublonsBetween();
         }
 
-        // On récupère les dictionnaires instructions et doublons originaux pour éviter les boucles infinies mais on garde locationsMap
-        instructions = new Dictionary<string, (string, string)>(originalInstructions);
-        doublons = originalDoublons.ToDictionary(
-            paire => paire.Key,
-            paire => new List<(string, string)>(paire.Value)
+        // Récupération des dictionnaires instructions et doublons originaux pour éviter les boucles infinies
+        instructions = new Dictionary<string, (string, string)>(originalinstructions);
+        doublons = originaldoublons.ToDictionary(
+            db => db.Key,
+            db => new List<(string, string)>(db.Value)
             );
 
         // Mappage des références Between
 
         betweenTriosHashSet = new HashSet<(string, string, string)>();
-        foreach (var keyvalue in instructions)
+        foreach (var keyvaluepair in instructions)
         {
-            if (keyvalue.Value.Item1.Equals("between"))
+            if (keyvaluepair.Value.Item1.Equals("between"))
             {
                 (string, string, string) betweentrio;
-                betweentrio.Item1 = keyvalue.Key;
-                betweentrio.Item2 = keyvalue.Value.Item2.Split(" ")[0];
-                betweentrio.Item3 = keyvalue.Value.Item2.Split(" ")[1];
+                betweentrio.Item1 = keyvaluepair.Key;
+                betweentrio.Item2 = keyvaluepair.Value.Item2.Split(" ")[0];
+                betweentrio.Item3 = keyvaluepair.Value.Item2.Split(" ")[1];
                 betweenTriosHashSet.Add(betweentrio);
             }
         }
-        foreach (var keylist in doublons)
+        foreach (var keyvaluelist in doublons)
         {
-            foreach ((string, string) value in keylist.Value)
+            foreach ((string, string) locationValue in keyvaluelist.Value)
             {
-                if (value.Item1.Equals("between"))
+                if (locationValue.Item1.Equals("between"))
                 {
                     (string, string, string) betweentrio;
-                    betweentrio.Item1 = keylist.Key;
-                    betweentrio.Item2 = value.Item2.Split(" ")[0];
-                    betweentrio.Item3 = value.Item2.Split(" ")[1];
+                    betweentrio.Item1 = keyvaluelist.Key;
+                    betweentrio.Item2 = locationValue.Item2.Split(" ")[0];
+                    betweentrio.Item3 = locationValue.Item2.Split(" ")[1];
                     betweenTriosHashSet.Add(betweentrio);
                 }
             }
         }
-
-        AddLocationsFromBetween();
 
         sommeAdditions = 1;
         while (sommeAdditions > 0)
@@ -295,7 +293,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             sommeAdditions += AddLocationsFromBetween();
         }
 
-        // Un seul ajout qui n'en génère plus aucun autre (locationsMap = 250, instructions = 613, doublons = 181
+        // Un seul ajout qui locationNumber'en génère plus aucun autre (locationsMap = 250, instructions = 613, doublons = 181
         // (doublons et triplets), allDoublonsValues = 367 = (181 x 2) + 5 triplets)
 
         // Après ajout des références inversées, locationsMap = 288, instructions = 784, doublons = 309
@@ -303,100 +301,125 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
         // Après ajout des trios Between, locationsMap = 296
 
-        // A ce stade X n'a toujours pas de coordonnées :
+        // A ce stade X locationNumber'a toujours pas de coordonnées :
         //(int, int) locationX = locationsMap["X"];      // => KeyNotFoundException: The given mapped1 'X' was not present in the dictionary
 
 
-        //// Cette dernière partie du code a été élaborée par Gemini (Modèle du Pivot de Gauss)
+        //// Cette dernière partie du code a été élaborée par Gemini (Modèle du Pivot de Gauss), le puzzle étant insoluble autrement
 
-        var noms = new List<string>();
-        var indexParNom = new Dictionary<string, int>();
-        int GetId(string nom)
+        List<string> locationNames = new List<string>();
+        Dictionary<string, int> locationIndexes = new Dictionary<string, int>();
+
+        int GetId(string locationName)
         {
-            if (!indexParNom.TryGetValue(nom, out int id))
+            if (!locationIndexes.TryGetValue(locationName, out int id))
             {
-                id = noms.Count;
-                noms.Add(nom);
-                indexParNom[nom] = id;
+                id = locationNames.Count;
+                locationNames.Add(locationName);
+                locationIndexes[locationName] = id;
             }
             return id;
         }
 
-        var lignesBrutes = File.ReadLines(inputPath).ToList();
-        foreach (var line in lignesBrutes)
+        List<string> rawLines = File.ReadLines(inputPath).ToList();
+        foreach (string line in rawLines)
         {
-            var p = line.Split(' ');
-            GetId(p[0]);
-            if (p[2] == "between") { GetId(p[3]); GetId(p[5]); }
-            else if (p[2] != "at") { GetId(p[4]); }
+            string[] segments = line.Split(' ');
+            GetId(segments[0]);
+
+            if (segments[2] == "between")
+            { 
+                GetId(segments[3]);
+                GetId(segments[5]);
+            }
+            else if (segments[2] != "at")
+                GetId(segments[4]);
         }
 
-        int n = noms.Count;
-        var matrice = new List<double[]>(); // Colonnes 0..n-1 = variables, n = constante X, n+1 = constante Y
+        int locationNumber = locationNames.Count;
+        List<double[]> matrice = new List<double[]>();
 
-        foreach (var line in lignesBrutes)
+        foreach (string line in rawLines)
         {
-            var p = line.Split(' ');
-            var eq = new double[n + 2];
-            if (p[2] == "at")
+            string[] segments = line.Split(' ');
+            double[] matriceLine = new double[locationNumber + 2];
+            /* 
+             * Soit trois positions A, B, C au total :
+             * A is at 10,20 => matriceLine = [ 1, 0, 0, 10, 20 ]
+             * A is between B and C => matriceLine = [ 2, -1, -1, 0, 0 ]
+             * A is +5,-15 from B => matriceLine = [ 1, -1, 0, 5, -15 ]
+             * */
+
+            if (segments[2] == "at")
             {
-                var xy = p[3].Split(',');
-                eq[GetId(p[0])] = 1;
-                eq[n] = double.Parse(xy[0]);
-                eq[n + 1] = double.Parse(xy[1]);
+                string[] xy = segments[3].Split(',');
+                matriceLine[GetId(segments[0])] = 1;
+                matriceLine[locationNumber] = double.Parse(xy[0]);
+                matriceLine[locationNumber + 1] = double.Parse(xy[1]);
             }
-            else if (p[2] == "between")
+            else if (segments[2] == "between")
             {
-                eq[GetId(p[0])] = 2;
-                eq[GetId(p[3])] = -1;
-                eq[GetId(p[5])] = -1;
+                matriceLine[GetId(segments[0])] = 2;
+                matriceLine[GetId(segments[3])] = -1;
+                matriceLine[GetId(segments[5])] = -1;
             }
             else
             {
-                var dxy = p[2].Split(',');
-                eq[GetId(p[0])] = 1;
-                eq[GetId(p[4])] = -1;
-                eq[n] = double.Parse(dxy[0]);
-                eq[n + 1] = double.Parse(dxy[1]);
+                string[] xy = segments[2].Split(',');
+                matriceLine[GetId(segments[0])] = 1;
+                matriceLine[GetId(segments[4])] = -1;
+                matriceLine[locationNumber] = double.Parse(xy[0]);
+                matriceLine[locationNumber + 1] = double.Parse(xy[1]);
             }
-            matrice.Add(eq);
+            matrice.Add(matriceLine);
         }
 
         // Élimination de Gauss-Jordan
-        int lignePivot = 0;
-        var pivotCol = new int[n];
-        Array.Fill(pivotCol, -1);
+        int pivotLine = 0;
+        int[] pivotColumn = new int[locationNumber];
+        Array.Fill(pivotColumn, -1);
 
-        for (int col = 0; col < n && lignePivot < matrice.Count; col++)
+        for (int col = 0; col < locationNumber && pivotLine < matrice.Count; col++)
         {
             int sel = -1;
-            for (int i = lignePivot; i < matrice.Count; i++)
-                if (Math.Abs(matrice[i][col]) > 1e-9) { sel = i; break; }
+            for (int i = pivotLine; i < matrice.Count; i++)
+            {
+                if (Math.Abs(matrice[i][col]) > 1e-9)   // 1e-9 = 1 * 10 exposant -9 = 0,000000001
+                {               // (Valeur utilisée à la place de 0 pour palier l'imprécision des nombres à virgule)
+                    sel = i;
+                    break;
+                }
+            }
 
-            if (sel == -1) continue;
+            if (sel == -1)
+                continue;
 
-            (matrice[lignePivot], matrice[sel]) = (matrice[sel], matrice[lignePivot]);
-            double div = matrice[lignePivot][col];
-            for (int j = col; j <= n + 1; j++) matrice[lignePivot][j] /= div;
+            (matrice[pivotLine], matrice[sel]) = (matrice[sel], matrice[pivotLine]);
+            double divisor = matrice[pivotLine][col];
+
+            for (int j = col; j <= locationNumber + 1; j++)
+                matrice[pivotLine][j] /= divisor;
 
             for (int i = 0; i < matrice.Count; i++)
             {
-                if (i != lignePivot && Math.Abs(matrice[i][col]) > 1e-9)
+                if (i != pivotLine && Math.Abs(matrice[i][col]) > 1e-9)
                 {
                     double facteur = matrice[i][col];
-                    for (int j = col; j <= n + 1; j++)
-                        matrice[i][j] -= facteur * matrice[lignePivot][j];
+                    for (int j = col; j <= locationNumber + 1; j++)
+                        matrice[i][j] -= facteur * matrice[pivotLine][j];
                 }
             }
-            pivotCol[col] = lignePivot++;
+            pivotColumn[col] = pivotLine++;
         }
 
         int idX = GetId("X");
-        int rX = pivotCol[idX];
-        Console.WriteLine($"X : ({Math.Round(matrice[rX][n])}, {Math.Round(matrice[rX][n + 1])})");
+        int rowX = pivotColumn[idX];
+        int locationXx = (int)Math.Round(matrice[rowX][locationNumber]);
+        int locationXy = (int)Math.Round(matrice[rowX][locationNumber + 1]);
 
-        // => X : (15699,13150)
 
+        Console.WriteLine($"Le résultat de la seconde étoile est {locationXx},{locationXy}");
+        //return;
 
         // Recherche des coordonnées de X
 
@@ -443,11 +466,11 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 string locationTwo = content.Split(" ")[1].ToString();
                 if (!instructions.ContainsKey(locationOne))
                 {
-                    throw new Exception($"La clé {instructionkey} a appelée la clé {locationOne} mais celle-ci n'existe pas dans le dictionnaire.");
+                    throw new Exception($"La clé {instructionkey} a appelée la clé {locationOne} mais celle-ci locationNumber'existe pas dans le dictionnaire.");
                 }
                 else if (!instructions.ContainsKey(locationTwo))
                 {
-                    throw new Exception($"La clé {instructionkey} a appelée la clé {locationTwo} mais celle-ci n'existe pas dans le dictionnaire.");
+                    throw new Exception($"La clé {instructionkey} a appelée la clé {locationTwo} mais celle-ci locationNumber'existe pas dans le dictionnaire.");
                 }
                 (int, int) coordinatesOne = GetCoordinates(locationOne);
                 (int, int) coordinatesTwo = GetCoordinates(locationTwo);
@@ -457,7 +480,7 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
                 string location = content.Split(" ")[0].ToString();
                 if (!instructions.ContainsKey(location))
                 {
-                    throw new Exception($"La clé {instructionkey} a appelée la clé {location} mais celle-ci n'existe pas dans le dictionnaire.");
+                    throw new Exception($"La clé {instructionkey} a appelée la clé {location} mais celle-ci locationNumber'existe pas dans le dictionnaire.");
                 }
                 (int, int) coordinates = GetCoordinates(location);
                 int distanceItem1 = int.Parse((content.Split(" ")[1]).Split(",")[0]);
@@ -510,23 +533,23 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         int additions = 0;
         foreach (string location in doublons.Keys)
         {
-            foreach ((string, string) locationValues in doublons[location])
+            foreach ((string, string) locationValue in doublons[location])
             {
-                if (locationValues.Equals(instructions[location]))
+                if (locationValue.Equals(instructions[location]))
                     continue;
 
-                else if (locationValues.Item1.Equals("distant"))
+                else if (locationValue.Item1.Equals("distant"))
                 {
-                    string reference = locationValues.Item2.Split(" ")[0];
+                    string reference = locationValue.Item2.Split(" ")[0];
 
                     if (locationsMap.ContainsKey(reference))
                     {
                         int referenceX = locationsMap[reference].Item1;
-                        int relationX = int.Parse(locationValues.Item2.Split(" ")[1].Split(",")[0]);
+                        int relationX = int.Parse(locationValue.Item2.Split(" ")[1].Split(",")[0]);
                         int coordonneeX = referenceX + relationX;
 
                         int referenceY = locationsMap[reference].Item2;
-                        int relationY = int.Parse(locationValues.Item2.Split(" ")[1].Split(",")[1]);
+                        int relationY = int.Parse(locationValue.Item2.Split(" ")[1].Split(",")[1]);
                         int coordonneeY = referenceY + relationY;
 
                         (int, int) coordonnees = (coordonneeX, coordonneeY);
@@ -589,15 +612,15 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         int additions = 0;
         foreach (string location in doublons.Keys)
         {
-            foreach ((string, string) locationValues in doublons[location])
+            foreach ((string, string) locationValue in doublons[location])
             {
-                if (locationValues.Equals(instructions[location]))
+                if (locationValue.Equals(instructions[location]))
                     continue;
 
-                else if (locationValues.Item1.Equals("between"))
+                else if (locationValue.Item1.Equals("between"))
                 {
-                    string referenceOne = locationValues.Item2.Split(" ")[0];
-                    string referenceTwo = locationValues.Item2.Split(" ")[1];
+                    string referenceOne = locationValue.Item2.Split(" ")[0];
+                    string referenceTwo = locationValue.Item2.Split(" ")[1];
 
                     if (locationsMap.ContainsKey(referenceOne) && locationsMap.ContainsKey(referenceTwo))
                     {
@@ -632,11 +655,11 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         int additions = 0;
         foreach ((string, string) mirrorValue in mirrorValuesHashSet)
         {
-            // On récupère la ou les clés ayant une vleur miroir dans instructions
+            // Récupération de la ou des clés associées à la valeur miroir dans instructions
             HashSet<string> mirrorKeys = instructions.Where(dico => dico.Value.Equals(mirrorValue)).Select(dico => dico.Key).ToHashSet();
-            // On fait la même chose dans doublons
+            // Récupération de la ou des clés associées à la valeur miroir dans doublons
             if (allDoublonsValues.Contains(mirrorValue))
-                mirrorKeys.UnionWith(doublons.Where(dico => dico.Value.Contains(mirrorValue)).Select(dico => dico.Key));
+                mirrorKeys.UnionWith(doublons.Where(db => db.Value.Contains(mirrorValue)).Select(db => db.Key));
 
             string referencekey = mirrorKeys.Where(k => locationsMap.ContainsKey(k)).FirstOrDefault();
             if (referencekey != null)
@@ -716,32 +739,32 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         if (locationsMap.ContainsKey(instructionkey))
             return locationsMap[instructionkey];
 
-        // On cherche la clé qui possède la même valeur erronée, et ensuite son doublon pour continuer avec la nouvelle valeur
+        // Recherche de la clé ayant la même valeur erronée, et ensuite de son doublon pour continuer avec la nouvelle valeur
 
         string mirror = instructionkey;
         string newkey = string.Empty;
         (string, string) mirrorValue = instructions[instructionkey];
         (string, string) newvalue = default;
 
-        // On cherche une autre clé ayant la même valeur erronée
+        // Recherche de la clé ayant la même valeur erronée
         if (mirrorValuesHashSet.Contains(mirrorValue))
         {
-            newkey = instructions.Where(dico => dico.Value.Item1.Equals(mirrorValue.Item1) && dico.Value.Item2.Equals(mirrorValue.Item2) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+            newkey = instructions.Where(dico => dico.Value.Equals(mirrorValue) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
 
             if (newkey == null)
-                newkey = doublons.Where(dico => dico.Value.Contains(mirrorValue) && !dico.Key.Equals(mirror)).Select(dico => dico.Key).FirstOrDefault();
+                newkey = doublons.Where(db => db.Value.Contains(mirrorValue) && !db.Key.Equals(mirror)).Select(db => db.Key).FirstOrDefault();
 
             if (newkey != null && locationsMap.ContainsKey(newkey))
                 return locationsMap[newkey];
         }
 
-        // On lui cherche une seconde valeur pour lui trouver une nouvelle clé miroir 
+        // Recherche de son autre valeur dans doublons pour lui trouver une nouvelle clé miroir
         if (doublons.ContainsKey(newkey) && doublons[newkey].Count == 2)
         {
             newvalue = doublons
-                 .Where(dico => dico.Key.Equals(newkey))
-                 .SelectMany(dico => dico.Value)
-                 .FirstOrDefault(paire => !paire.Equals(mirrorValue));
+                 .Where(db => db.Key.Equals(newkey))
+                 .SelectMany(db => db.Value)
+                 .FirstOrDefault(tuple => !tuple.Equals(mirrorValue));
         }
         else if (doublons.ContainsKey(newkey))
         {
@@ -750,20 +773,20 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
         }
         else
         {
-            // Si la nouvelle clé n'a pas de doublon en tant que clé on la cherche en tant que référence dans les valeurs du dictionnaire
+            // Si la nouvelle clé locationNumber'a pas de doublon en tant que clé, recherche de sa référence dans les valeurs du dictionnaire
             List<string> referencesOfNewkey = instructions.Where(dico => !dico.Value.Item1.Equals("at") && (dico.Value.Item2.Split(" ")[0].Equals(newkey) || dico.Value.Item2.Split(" ")[1].Equals(newkey))).Select(dico => dico.Key).ToList();
 
             foreach (string originkey in referencesOfNewkey)
             {
                 if (instructions[originkey].Item1.Equals("distant"))
                 {
-                    // On traite les cas de référence directe (RQV is -21,-4 from WS) dans instructions
+                    // Cas de référence directe (RQV is -21,-4 from WS) dans instructions
 
                     newvalue.Item1 = "distant";
                     int newX = -int.Parse(instructions[originkey].Item2.Split(" ")[1].Split(",")[0]);
                     int newY = -int.Parse(instructions[originkey].Item2.Split(" ")[1].Split(",")[1]);
                     newvalue.Item2 = $"{originkey} {newX},{newY}";
-                    break;      // On s'arrête à la première occurrence valide trouvée
+                    break;      // Arrêt à la première occurrence valide trouvée
                 }
                 else
                 {
@@ -774,27 +797,27 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
 
             if (referencesOfNewkey.Count == 0)
             {
-                // Recherche des références dans doublons si aucune n'a été trouvée dans instructions
-                List<string> referencesDistantInDoublons = doublons.Where(dico => dico.Value.Any(tuple => tuple.Item1.Equals("distant") && tuple.Item2.Split(" ")[0].Equals(newkey))).Select(dico => dico.Key).ToList();
+                // Recherche des références dans doublons si aucune locationNumber'a été trouvée dans instructions
+                List<string> referencesDistantInDoublons = doublons.Where(db => db.Value.Any(tuple => tuple.Item1.Equals("distant") && tuple.Item2.Split(" ")[0].Equals(newkey))).Select(db => db.Key).ToList();
 
                 if (referencesDistantInDoublons.Count > 0)
                 {
                     foreach (string originkey in referencesDistantInDoublons)
                     {
-                        // On traite les cas de référence directe (RQV is -21,-4 from WS) dans les doublons
+                        // Cas de référence directe (RQV is -21,-4 from WS) dans doublons
 
                         newvalue.Item1 = "distant";
                         int newX = -int.Parse(instructions[originkey].Item2.Split(" ")[1].Split(",")[0]);
                         int newY = -int.Parse(instructions[originkey].Item2.Split(" ")[1].Split(",")[1]);
                         newvalue.Item2 = $"{originkey} {newX},{newY}";
-                        break;      // On s'arrête à la première occurrence valide trouvée                    
+                        break;      // Arrêt à la première occurrence valide trouvée                    
                     }
 
                     referencesOfNewkey.AddRange(referencesDistantInDoublons);
                 }
                 else
                 {
-                    List<string> referencesBetweentInDoublons = doublons.Where(dico => dico.Value.Any(tuple => tuple.Item1.Equals("between") && (tuple.Item2.Split(" ")[0].Equals(newkey) || tuple.Item2.Split(" ")[1].Equals(newkey)))).Select(dico => dico.Key).ToList();
+                    List<string> referencesBetweentInDoublons = doublons.Where(db => db.Value.Any(tuple => tuple.Item1.Equals("between") && (tuple.Item2.Split(" ")[0].Equals(newkey) || tuple.Item2.Split(" ")[1].Equals(newkey)))).Select(db => db.Key).ToList();
 
                     // Gestion si nécessaire des références between dans les doublons
                     if (referencesBetweentInDoublons.Count > 0)
@@ -830,6 +853,6 @@ public class Day7_LavaFlows : IPuzzle     // Coulées de lave
             return ExploreMirrorAlternatives(newkey);
         }
 
-        throw new Exception($"Aucune valeur miroir valide n'a été trouvée pour la clé {instructionkey}");
+        throw new Exception($"Aucune valeur miroir valide locationNumber'a été trouvée pour la clé {instructionkey}");
     }
 }
