@@ -1,5 +1,21 @@
 # Exclusion temporaire
-Puzzles.Core/Puzzles/Solves/Day4.cs
+
+Puzzles.Core/Puzzles/Solves/Day4_PerilousPier.cs
+Puzzles.Core/Puzzles/Solves/Day4_PerilousPier.txt
+Puzzles.Core/Puzzles/Solves/Day4_PerilousPier_Test.txt
+
+Puzzles.Core/Puzzles/Solves/Day10_IcyExpanse.cs
+Puzzles.Core/Puzzles/Inputs/Day10_IcyExpanse.txt
+Puzzles.Core/Puzzles/Inputs/Day10_IcyExpanse_Test.txt
+
+Puzzles.Core/Puzzles/Solves/Day11_SprawlingWarehouse.cs
+Puzzles.Core/Puzzles/Inputs/Day11_SprawlingWarehouse.txt
+Puzzles.Core/Puzzles/Inputs/Day11_SprawlingWarehouse_Test.txt
+
+Puzzles.Core/Puzzles/Solves/Day12_UnfathomableWorkshop.cs
+Puzzles.Core/Puzzles/Inputs/Day12_UnfathomableWorkshop.txt
+Puzzles.Core/Puzzles/Inputs/Day12_UnfathomableWorkshop_Test.txt
+
 
 # Build results
 bin/
