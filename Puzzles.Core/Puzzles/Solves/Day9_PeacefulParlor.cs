@@ -42,7 +42,7 @@ public class Day9_PeacefulParlor : IPuzzle      // Glacier paisible
                 for (int i = 0; i < lineWidth; i++)
                 {
                     tileNature = mainboard[j][i];
-                    if (tileNature == '.')
+                    if (tileNature == '.')      // Sa valeur est encore inconnue
                     {
                         int[] tilePossibilities = new int[4];       // up, down, left, right
                         tilePossibilities[0] = (j == 0 ? 0 : (tilePossibilitiesMap[j - 1][i])[1]);
@@ -50,64 +50,59 @@ public class Day9_PeacefulParlor : IPuzzle      // Glacier paisible
                         tilePossibilities[2] = (i == 0 ? 0 : (tilePossibilitiesMap[j][i - 1])[3]);
                         tilePossibilities[3] = (i == lineWidth - 1 ? 0 : (tilePossibilitiesMap[j][i + 1])[2]);
 
-                        if (tilePossibilities.Sum() == 2)
+                        int[] damagedSurroundings = new int[4];       // up, down, left, right
+                        damagedSurroundings[0] = (j == 0 ? 0 : (mainboard[j - 1][i] == '.' ? 1 : 0));
+                        damagedSurroundings[1] = (j == linesCount - 1 ? 0 : (mainboard[j + 1][i] == '.' ? 1 : 0));
+                        damagedSurroundings[2] = (i == 0 ? 0 : (mainboard[j][i - 1] == '.' ? 1 : 0));
+                        damagedSurroundings[3] = (i == lineWidth - 1 ? 0 : (mainboard[j][i + 1] == '.' ? 1 : 0));
+
+                        int damaged = damagedSurroundings.Sum();
+
+                        if ((tilePossibilities.Sum() == 2) || (tilePossibilities.Sum() - damaged == 2))
                         {
-                            tileNature = GetTileNature(tilePossibilities);
+                            // Elimination des points endommagés pour ne garder que deux directions connues
+
+                            int[] uniqueOption = new int[4];
+                            if (tilePossibilities.Sum() == 2)
+                            {
+                                uniqueOption[0] = tilePossibilities[0];
+                                uniqueOption[1] = tilePossibilities[1];
+                                uniqueOption[2] = tilePossibilities[2];
+                                uniqueOption[3] = tilePossibilities[3];
+                            }
+                            else 
+                            {
+                                uniqueOption[0] = tilePossibilities[0] - damagedSurroundings[0];
+                                uniqueOption[1] = tilePossibilities[1] - damagedSurroundings[1];
+                                uniqueOption[2] = tilePossibilities[2] - damagedSurroundings[2];
+                                uniqueOption[3] = tilePossibilities[3] - damagedSurroundings[3];
+                            }
+
+                            tileNature = GetTileNature(uniqueOption);
+                            tilePossibilitiesMap[j][i] = GetTilePossibilities(tileNature);
                             hasChanged = true;
-                        }                        
+                        }
                     }
                     currentj.Add(tileNature);
                 }
                 mainboard[j] = currentj;
             }
         }
-        PrintMainboard(mainboard);
+        //PrintMainboard(mainboard);
+
+        // Deuxième étoile
+
+        List<List<char>> completeMainboard = mainboard.Select(ligne => new List<char>(ligne)).ToList();
+
+
 
         // Calcul du coût de l'impression de la carte-mère
-        // (il faudra remplacer la référence à lines[j][i] par une référence au tableau complété)
 
-        int mainboardSum = 0;
-        for (int j = 0; j < linesCount; j++)
-        {
-            for (int i = 0; i < lineWidth; i++)
-            {
-                int tileFactor = 0;
-                tileNature = lines[j][i];
-                switch (tileNature)
-                {
-                    case '|':
-                        tileFactor = 2;
-                        break;
-
-                    case '-':
-                        tileFactor = 3;
-                        break;
-
-                    case 'F':
-                        tileFactor = 5;
-                        break;
-
-                    case '7':
-                        tileFactor = 7;
-                        break;
-
-                    case 'L':
-                        tileFactor = 11;
-                        break;
-
-                    case 'J':
-                        tileFactor = 13;
-                        break;
-
-                    default:
-                        break;
-                }
-                int positionFactor = tileFactor * (1 + j + i * 1000);
-                mainboardSum += positionFactor;
-            }
-        }
+        long mainboardSum = GetMainboardSum(mainboard);
+        long completeMainboardSum = GetMainboardSum(completeMainboard);
 
         Console.WriteLine($"Le temps d'impression de la carte-mère est égal à {mainboardSum} microsecondes");
+        Console.WriteLine($"Le temps d'impression de la carte-mère complète est égal à {completeMainboardSum} microsecondes");
     }
 
     public int[] GetTilePossibilities(char tileNature)
@@ -182,18 +177,55 @@ public class Day9_PeacefulParlor : IPuzzle      // Glacier paisible
                 tileNature = 'J';
                 break;
 
-            case [0, 0, 0, 0]:
-                tileNature = '#';
-                break;
-
-            case [1, 1, 1, 1]:
-                tileNature = '.';
-                break;
-
             default:
                 break;
         }
         return tileNature;
+    }
+
+    public long GetMainboardSum(List<List<char>> mainboard)
+    {
+        long mainboardSum = 0;
+        for (int j = 0; j < mainboard.Count; j++)
+        {
+            for (int i = 0; i < mainboard[j].Count; i++)
+            {
+                int tileFactor = 0;
+                char tileNature = mainboard[j][i];
+                switch (tileNature)
+                {
+                    case '|':
+                        tileFactor = 2;
+                        break;
+
+                    case '-':
+                        tileFactor = 3;
+                        break;
+
+                    case 'F':
+                        tileFactor = 5;
+                        break;
+
+                    case '7':
+                        tileFactor = 7;
+                        break;
+
+                    case 'L':
+                        tileFactor = 11;
+                        break;
+
+                    case 'J':
+                        tileFactor = 13;
+                        break;
+
+                    default:
+                        break;
+                }
+                long positionFactor = tileFactor * (1 + j + i * 1000);
+                mainboardSum += positionFactor;
+            }
+        }
+        return mainboardSum;
     }
 
     public void PrintMainboard(List<List<char>> mainboard)
@@ -201,11 +233,13 @@ public class Day9_PeacefulParlor : IPuzzle      // Glacier paisible
         Console.WriteLine();
         for (int j = 0; j < mainboard.Count; j++)
         {
+            Console.Write(' ');
             for (int i = 0; i < mainboard[j].Count; i++)
             {
                 Console.Write(mainboard[j][i]);
             }
             Console.Write("\n");
         }
+        Console.WriteLine();
     }
 }
