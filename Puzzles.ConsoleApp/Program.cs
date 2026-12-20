@@ -2,6 +2,7 @@
 
 using Puzzles.ConsoleApp;
 using Puzzles.Core;
+using System.Globalization;
 
 // Récupération automatique de toutes les classes qui implémentent IPuzzle par le menu Console
 
@@ -10,11 +11,13 @@ using Puzzles.Core;
 // Attention ! Dans un projet Console on peut faire Console.ReadLine() pour bloquer le programme et attendre une saisie de l'utilisateur. Mais dans un projet ASP.NET / Blazor, Console.ReadLine() ne fonctionne pas, il n'y a pas de terminal interactif pour l'utilisateur final. Il faut gérer des boutons, des champs de texte web et des événements asynchrones.
 
 // Scan de l'assembly de Puzzles.Core
+
+var numericOrdering = StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.NumericOrdering);
 var puzzles = typeof(IPuzzle).Assembly
     .GetTypes()
     .Where(t => typeof(IPuzzle).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract)
     .Select(t => (IPuzzle)Activator.CreateInstance(t)!) // Ici ! = opérateur de pardon de nullité (null-forgiving operator) qui affirme que la valeur ne sera pas nulle (comme en TypeScript)
-    .OrderBy(p => p.Nom)
+    .OrderBy(p => p.Nom, numericOrdering)
     .ToList();
 
 // Implémentation qui utilise la vraie console (Sans Blazor)
