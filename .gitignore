@@ -1,3 +1,6 @@
+# Exclusion temporaire
+Puzzles.Core/Puzzles/Solves/Day4.cs
+
 # Build results
 bin/
 obj/
