@@ -1,9 +1,5 @@
 # Exclusion temporaire
 
-Puzzles.Core/Puzzles/Solves/Day4_PerilousPier.cs
-Puzzles.Core/Puzzles/Inputs/Day4_PerilousPier.txt
-Puzzles.Core/Puzzles/Inputs/Day4_PerilousPier_Test.txt
-
 Puzzles.Core/Puzzles/Solves/Day10_IcyExpanse.cs
 Puzzles.Core/Puzzles/Inputs/Day10_IcyExpanse.txt
 Puzzles.Core/Puzzles/Inputs/Day10_IcyExpanse_Test.txt
