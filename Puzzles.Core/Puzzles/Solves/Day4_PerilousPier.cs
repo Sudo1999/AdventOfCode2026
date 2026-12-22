@@ -12,8 +12,8 @@ using System.Threading.Tasks;
 public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
 {
     public string Nom => GetType().Name;
-    //public string inputFile => Nom + ".txt";
-    public string inputFile => Nom + "_Test.txt";
+    public string inputFile => Nom + ".txt";
+    //public string inputFile => Nom + "_Test.txt";
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
@@ -97,11 +97,21 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
 
             int ProcessDistantElements()
             {
-                Console.WriteLine("Line = " + line + ", instruction à venir");
-                return 0;
+                bool distant = true;
+                bool validity = false;
+                string valid = string.Empty;
+                instruction = string.Concat(singlecolors);
+
+                (validity, valid) = TestAllStart(colorsmapping, lineLength, instruction);
+
+                if (!validity)
+                    (validity, valid) = TestOptionalStrings(colorsmapping, lineLength, instruction, distant);
+
+                Console.WriteLine($"Line = {line}, instruction {validity}{(valid == string.Empty ? "" : " = " + valid)}");
+                return valid.Length;
             }
 
-            (bool, string) TestOptionalStrings(List<(char, int)> colorsmapping, int lineLength, string instruction)
+            (bool, string) TestOptionalStrings(List<(char, int)> colorsmapping, int lineLength, string instruction, bool? distant = false)
             {
                 bool validity = false;
                 string valid = string.Empty;
@@ -110,7 +120,8 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
                 optionalStrings.Add(instruction);
 
                 int addition = 0;
-                while (addition <= duplicatesCount)
+                int limite = (bool)distant ? lineLength : duplicatesCount;
+                while (addition <= limite)
                 {
                     List<string> transitList = new List<string>();
                     foreach (char color in singlecolors)
@@ -200,6 +211,8 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
         Console.WriteLine("Le nombre maximal de couleurs différentes dans une ligne est de " + maxSinglecolorsCount);
         Console.WriteLine("Le nombre maximal de couleurs dupliquées dans une ligne est de " + maxDuplicatesCount);
         Console.WriteLine("Le résultat de la première étoile est " + minimalcost);
+
+        // 8044 => That's not the right answer; your answer is too high.
     }
 
     private static (bool, string) Validity(List<(char, int)> colorsmapping, int lineLength, string instruction)
