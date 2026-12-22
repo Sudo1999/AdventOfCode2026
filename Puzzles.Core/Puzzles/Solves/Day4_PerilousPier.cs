@@ -12,8 +12,8 @@ using System.Threading.Tasks;
 public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
 {
     public string Nom => GetType().Name;
-    public string inputFile => Nom + ".txt";
-    //public string inputFile => Nom + "_Test.txt";
+    //public string inputFile => Nom + ".txt";
+    public string inputFile => Nom + "_Test.txt";
 
     public async Task ResoudreAsync(IPuzzleIO io)
     {
@@ -86,54 +86,115 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
                 string valid = string.Empty;
                 instruction = string.Concat(singlecolors);
 
-                if (notwice)
-                {
-                    (validity, valid) = TestAllStart(colorsmapping, lineLength, instruction);
-                    if (validity)
-                    {
-                        Console.WriteLine($"Line = {line}, instruction = {valid}, validité = {validity}");
-                        return valid.Length;
-                    }
-                }
-                else
-                {
-                    string currentstring = string.Empty;
-                    List<string> optionalStrings = new List<string>();
-                    optionalStrings.Add(instruction);
+                (validity, valid) = TestAllStart(colorsmapping, lineLength, instruction);
 
-                    int addition = 0;
-                    while (addition <= duplicatesCount)
-                    {
-                        List<string> transitList = new List<string>();
-                        foreach (char color in singlecolors)
-                        {
-                            foreach (string optionalString in optionalStrings)
-                            {
-                                currentstring = string.Concat(optionalString, color);
-                                (validity, valid) = TestAllStart(colorsmapping, lineLength, currentstring);
+                if (!validity)
+                    (validity, valid) = TestOptionalStrings(colorsmapping, lineLength, instruction);
 
-                                if (validity)
-                                    return valid.Length;
-
-                                transitList.Add(currentstring);
-                            }
-                        }
-                        optionalStrings = new List<string>(transitList);
-                        addition++;
-                    }
-                }
-
-                Console.WriteLine($"Line = {line}, {instruction} + {duplicatesCount} caractères sans solution");
-                return 0;
+                Console.WriteLine($"Line = {line}, instruction {validity}{(valid == string.Empty ? "" : " = " + valid)}");
+                return valid.Length;
             }
 
             int ProcessDistantElements()
             {
-                Console.WriteLine("Line = " + line + ", instruction en cours ");
+                Console.WriteLine("Line = " + line + ", instruction à venir");
                 return 0;
+            }
+
+            (bool, string) TestOptionalStrings(List<(char, int)> colorsmapping, int lineLength, string instruction)
+            {
+                bool validity = false;
+                string valid = string.Empty;
+                string currentstring = string.Empty;
+                List<string> optionalStrings = new List<string>();
+                optionalStrings.Add(instruction);
+
+                int addition = 0;
+                while (addition <= duplicatesCount)
+                {
+                    List<string> transitList = new List<string>();
+                    foreach (char color in singlecolors)
+                    {
+                        foreach (string optionalString in optionalStrings)
+                        {
+                            currentstring = string.Concat(optionalString, color);
+                            (validity, valid) = TestAllStart(colorsmapping, lineLength, currentstring);
+
+                            if (!validity)
+                                (validity, valid) = TestAllSortOrder(colorsmapping, lineLength, currentstring);
+
+                            if (validity)
+                                return (validity, valid);
+
+                            transitList.Add(currentstring);
+                        }
+                    }
+                    optionalStrings = new List<string>(transitList);
+                    addition++;
+                }
+
+                return (validity, string.Empty);
+            }
+
+            (bool, string) TestAllSortOrder(List<(char, int)> colorsmapping, int lineLength, string currentstring)
+            {
+                bool validity = false;
+                string valid = string.Empty;
+
+                //// Backtracking fourni par Gemini
+
+                List<string> permutations = new List<string>();
+                char[] chars = currentstring.ToCharArray();
+
+                // Tri des caractères pour regrouper les doublons côte à côte
+                Array.Sort(chars);
+
+                bool[] isUsedTab = new bool[chars.Length];
+                char[] combinaison = new char[chars.Length];
+                Generer(chars, isUsedTab, combinaison, 0, permutations);
+
+                foreach (string permutation in permutations)
+                {
+                    (validity, valid) = TestAllStart(colorsmapping, lineLength, permutation);
+
+                    if (validity)
+                        return (validity, valid);
+                }
+
+                return (validity, string.Empty);
+            }
+
+            void Generer(char[] chars, bool[] isUsedTab, char[] combinaison, int profondeur, List<string> permutations)
+            {
+                // Arrêt quand tous les caractères sont placés
+                if (profondeur == chars.Length)
+                {
+                    permutations.Add(new string(combinaison));
+                    return;
+                }
+
+                for (int i = 0; i < chars.Length; i++)
+                {
+                    // Si le caractère est déjà utilisé dans la branche actuelle il est ignoré
+                    if (isUsedTab[i])
+                        continue;
+
+                    // Si le caractère est un doublon et que le précédent n'a pas été utilisé à ce niveau il est ignoré
+                    if (i > 0 && chars[i] == chars[i - 1] && !isUsedTab[i - 1])
+                        continue;
+
+                    isUsedTab[i] = true;
+                    combinaison[profondeur] = chars[i];
+
+                    Generer(chars, isUsedTab, combinaison, profondeur + 1, permutations);
+
+                    // Libèration du caractère pour les essais suivants
+                    isUsedTab[i] = false;
+                }
             }
         }
 
+        Console.WriteLine();
         Console.WriteLine("La taille maximale d'une ligne est de " + maxLineLength);
         Console.WriteLine("Le nombre maximal de caractères de couleur dans une ligne est de " + maxAllcolorsCount);
         Console.WriteLine("Le nombre maximal de couleurs différentes dans une ligne est de " + maxSinglecolorsCount);
@@ -141,7 +202,7 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
         Console.WriteLine("Le résultat de la première étoile est " + minimalcost);
     }
 
-    private (bool, string) Validity(List<(char, int)> colorsmapping, int lineLength, string instruction)
+    private static (bool, string) Validity(List<(char, int)> colorsmapping, int lineLength, string instruction)
     {
         string currentstring = instruction;
         while (currentstring.Length < lineLength)
@@ -149,7 +210,7 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
             currentstring += instruction;
         }
         char[] instructionChars = currentstring.ToArray();
-        
+
         foreach ((char, int) mapping in colorsmapping)
         {
             if (mapping.Item1 != instructionChars[mapping.Item2])
@@ -158,7 +219,7 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
         return (true, instruction);
     }
 
-    private (bool, string) TestAllStart(List<(char, int)> colorsmapping, int lineLength, string instruction)
+    private static (bool, string) TestAllStart(List<(char, int)> colorsmapping, int lineLength, string instruction)
     {
         int i = 0;
         bool validity = false;
