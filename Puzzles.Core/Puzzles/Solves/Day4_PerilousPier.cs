@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
@@ -21,11 +22,13 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
         char[] colorsArray = new char[6] { 'r', 'o', 'y', 'g', 'b', 'v' };
         int minimalcost = 0;
 
+        StringBuilder builder = new StringBuilder();
         int maxLineLength = 0, maxAllcolorsCount = 0, maxSinglecolorsCount = 0, maxDuplicatesCount = 0;
         foreach (string line in File.ReadLines(inputPath))
         {
             int lineLength = line.Length;
             string instruction = string.Empty;
+            builder.Append(line);
 
             List<char> allcolors = line.Where(c => c != '?').ToList();
             HashSet<char> singlecolors = line.Where(c => c != '?').ToHashSet();
@@ -134,64 +137,50 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
 
                 return (validity, string.Empty);
             }
+        }
 
-            (bool, string) TestAllSortOrder(List<(char, int)> colorsmapping, int lineLength, string currentstring)
+
+        //// Seconde étoile
+        //// Recherche de la plus petite période d'une chaîne par concordance de modulo, fournie par Gemini
+
+        string barcode = builder.ToString();
+        int barcodeLength = barcode.Length;
+        int barcodecost = barcodeLength;
+
+        string barcodepattern = string.Empty;
+        HashSet<char> barcodecolors = barcode.Where(c => c != '?').ToHashSet();
+        for (int L = barcodecolors.Count; L <= barcodeLength; L++)
+        {
+            bool isValid = true;
+            char?[] pattern = new char?[L];
+
+            for (int i = 0; i < barcodeLength; i++)
             {
-                bool validity = false;
-                string valid = string.Empty;
+                char c = barcode[i];
+                if (c == '?')
+                    continue;
 
-                //// Backtracking fourni par Gemini
+                int modulo = i % L;
+                if (pattern[modulo] == null)
+                    pattern[modulo] = c;
 
-                List<string> permutations = new List<string>();
-                char[] chars = currentstring.ToCharArray();
-
-                // Tri des caractères pour regrouper les doublons côte à côte
-                Array.Sort(chars);
-
-                bool[] isUsedTab = new bool[chars.Length];
-                char[] combinaison = new char[chars.Length];
-                Generer(chars, isUsedTab, combinaison, 0, permutations);
-
-                foreach (string permutation in permutations)
+                else if (pattern[modulo] != c)
                 {
-                    (validity, valid) = TestAllStart(colorsmapping, lineLength, permutation);
-
-                    if (validity)
-                        return (validity, valid);
+                    isValid = false;
+                    break;
                 }
-
-                return (validity, string.Empty);
             }
 
-            void Generer(char[] chars, bool[] isUsedTab, char[] combinaison, int profondeur, List<string> permutations)
+            if (isValid)
             {
-                // Arrêt quand tous les caractères sont placés
-                if (profondeur == chars.Length)
-                {
-                    permutations.Add(new string(combinaison));
-                    return;
-                }
-
-                for (int i = 0; i < chars.Length; i++)
-                {
-                    // Si le caractère est déjà utilisé dans la branche actuelle il est ignoré
-                    if (isUsedTab[i])
-                        continue;
-
-                    // Si le caractère est un doublon et que le précédent n'a pas été utilisé à ce niveau il est ignoré
-                    if (i > 0 && chars[i] == chars[i - 1] && !isUsedTab[i - 1])
-                        continue;
-
-                    isUsedTab[i] = true;
-                    combinaison[profondeur] = chars[i];
-
-                    Generer(chars, isUsedTab, combinaison, profondeur + 1, permutations);
-
-                    // Libèration du caractère pour les essais suivants
-                    isUsedTab[i] = false;
-                }
+                barcodepattern = new string(pattern.Select(c => c ?? Random.Shared.GetItems(barcodecolors.ToArray(), 1)[0]).ToArray());
+                barcodecost = L;
+                break;
             }
         }
+
+
+        //// Résultats
 
         Console.WriteLine();
         Console.WriteLine("La taille maximale d'une ligne est de " + maxLineLength);
@@ -199,23 +188,63 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
         Console.WriteLine("Le nombre maximal de couleurs différentes dans une ligne est de " + maxSinglecolorsCount);
         Console.WriteLine("Le nombre maximal de couleurs dupliquées dans une ligne est de " + maxDuplicatesCount);
         Console.WriteLine("Le résultat de la première étoile est " + minimalcost);
+        Console.WriteLine("Le résultat de la seconde étoile est " + barcodecost);
     }
 
-    private static (bool, string) Validity(List<(char, int)> colorsmapping, int lineLength, string instruction)
+    private static (bool, string) TestAllSortOrder(List<(char, int)> colorsmapping, int lineLength, string currentstring)
     {
-        string currentstring = instruction;
-        while (currentstring.Length < lineLength)
-        {
-            currentstring += instruction;
-        }
-        char[] instructionChars = currentstring.ToArray();
+        bool validity = false;
+        string valid = string.Empty;
 
-        foreach ((char, int) mapping in colorsmapping)
+        //// Backtracking fourni par Gemini
+
+        char[] chars = currentstring.ToCharArray();
+
+        // Tri des caractères pour regrouper les doublons côte à côte
+        Array.Sort(chars);
+
+        bool[] isUsedTab = new bool[chars.Length];
+        char[] combinaison = new char[chars.Length];
+
+        //Initialisation avec le maximum possible
+        (bool found, string answer, int length) bestAnswer = (validity, valid, lineLength + 1);
+
+        GenererEtTester(chars, isUsedTab, combinaison, 0);
+        return (bestAnswer.found, bestAnswer.answer);
+
+        void GenererEtTester(char[] chars, bool[] isUsedTab, char[] combinaison, int profondeur)
         {
-            if (mapping.Item1 != instructionChars[mapping.Item2])
-                return (false, string.Empty);
+            // Arrêt quand tous les caractères sont placés et forment une permutation complète
+            if (profondeur == chars.Length)
+            {
+                string permutation = new string(combinaison);
+                (bool isValid, string result) = TestAllStart(colorsmapping, lineLength, permutation);
+
+                if (isValid && result.Length < bestAnswer.length)
+                    bestAnswer = (true, result, result.Length);
+
+                return;
+            }
+
+            for (int i = 0; i < chars.Length; i++)
+            {
+                // Si le caractère est déjà utilisé dans la branche actuelle il est ignoré
+                if (isUsedTab[i])
+                    continue;
+
+                // Si le caractère est un doublon et que le précédent n'a pas été utilisé à ce niveau il est ignoré
+                if (i > 0 && chars[i] == chars[i - 1] && !isUsedTab[i - 1])
+                    continue;
+
+                isUsedTab[i] = true;
+                combinaison[profondeur] = chars[i];
+
+                GenererEtTester(chars, isUsedTab, combinaison, profondeur + 1);
+
+                // Libèration du caractère pour les essais suivants
+                isUsedTab[i] = false;
+            }
         }
-        return (true, instruction);
     }
 
     private static (bool, string) TestAllStart(List<(char, int)> colorsmapping, int lineLength, string instruction)
@@ -233,5 +262,22 @@ public class Day4_PerilousPier : IPuzzle    // Jetée périlleuse
             i++;
         }
         return (validity, string.Empty);
+    }
+
+    private static (bool, string) Validity(List<(char, int)> colorsmapping, int lineLength, string instruction)
+    {
+        string currentstring = instruction;
+        while (currentstring.Length < lineLength)
+        {
+            currentstring += instruction;
+        }
+        char[] instructionChars = currentstring.ToArray();
+
+        foreach ((char, int) mapping in colorsmapping)
+        {
+            if (mapping.Item1 != instructionChars[mapping.Item2])
+                return (false, string.Empty);
+        }
+        return (true, instruction);
     }
 }
